@@ -31,7 +31,7 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
 # Create the main app without a prefix
-app = FastAPI(title="Chitlhango API - Green Property Mozambique", version="1.0.0")
+app = FastAPI(title="Chitlhango API - Green Property Mozambique", version="2.0.0")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
@@ -154,6 +154,8 @@ class Property(BaseModel):
     is_verified: bool = False
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
+    views: int = 0
+    favorites: int = 0
 
 class PropertyCreate(BaseModel):
     title: str
@@ -176,6 +178,36 @@ class PropertyCreate(BaseModel):
     videos: List[str] = []
     amenities: List[str] = []
 
+# Payment Models
+class PaymentSimulation(BaseModel):
+    id: str = Field(default_factory=lambda: str(ObjectId()))
+    user_id: str
+    payment_type: str  # gold_upgrade, commission
+    amount: float
+    currency: str = "MZN"
+    payment_method: str  # e_mola, m_pesa
+    phone_number: str
+    reference_number: str = Field(default_factory=lambda: f"PAY{datetime.utcnow().strftime('%Y%m%d%H%M%S')}")
+    status: str = "pending"  # pending, completed, failed
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    processed_at: Optional[datetime] = None
+
+class PaymentCreate(BaseModel):
+    payment_type: str
+    amount: float
+    payment_method: str  # e_mola, m_pesa
+    phone_number: str
+
+# Admin Models
+class AdminStats(BaseModel):
+    total_users: int
+    total_properties: int
+    total_contracts_signed: int
+    gold_intermediaries: int
+    revenue_this_month: float
+    popular_provinces: List[Dict[str, Any]]
+    recent_activities: List[Dict[str, Any]]
+
 # Mozambique Geographic Data
 MOZAMBIQUE_PROVINCES = [
     "Maputo Cidade", "Maputo Província", "Gaza", "Inhambane", "Sofala", 
@@ -185,7 +217,15 @@ MOZAMBIQUE_PROVINCES = [
 DISTRICTS_BY_PROVINCE = {
     "Maputo Cidade": ["KaMpfumo", "Nlhamankulo", "KaMaxakeni", "KaMavota", "KaTembe", "KaNyaka", "KaMubukwana"],
     "Maputo Província": ["Matola", "Boane", "Marracuene", "Manhiça", "Magude", "Moamba", "Namaacha", "Matutuíne"],
-    # Add more districts for other provinces as needed
+    "Gaza": ["Xai-Xai", "Bilene", "Chibuto", "Chókwè", "Guijá", "Limpopo", "Mandlakaze", "Massingir"],
+    "Inhambane": ["Inhambane", "Maxixe", "Vilanculos", "Inhassoro", "Govuro", "Homoíne", "Inharrime", "Jangamo"],
+    "Sofala": ["Beira", "Dondo", "Búzi", "Caia", "Chemba", "Cheringoma", "Chibabava", "Gorongosa"],
+    "Manica": ["Chimoio", "Gondola", "Báruè", "Guro", "Machaze", "Macossa", "Manica", "Mossurize"],
+    "Tete": ["Tete", "Moatize", "Cahora Bassa", "Angónia", "Chiúta", "Macanga", "Magoe", "Marara"],
+    "Zambézia": ["Quelimane", "Mocuba", "Gurué", "Alto Molócuè", "Chinde", "Gilé", "Ile", "Inhassunge"],
+    "Nampula": ["Nampula", "Nacala", "Ilha de Moçambique", "Angoche", "Mogincual", "Mossuril", "Murrupula", "Nacarôa"],
+    "Cabo Delgado": ["Pemba", "Montepuez", "Mocímboa da Praia", "Palma", "Macomia", "Mueda", "Namuno", "Nangade"],
+    "Niassa": ["Lichinga", "Cuamba", "Mandimba", "Sanga", "Lago", "Majune", "Marrupa", "Maúa"]
 }
 
 # Utility Functions
@@ -283,7 +323,7 @@ async def generate_contract_terms(user_type: str, user_data: dict) -> Dict[str, 
 # API Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Chitlhango API - Green Property Mozambique", "version": "1.0.0"}
+    return {"message": "Chitlhango API v2.0 - Green Property Mozambique", "version": "2.0.0"}
 
 @api_router.get("/provinces")
 async def get_provinces():
@@ -438,6 +478,8 @@ async def create_property(property_data: PropertyCreate, owner_id: str = Query(.
     property_dict['id'] = str(ObjectId())
     property_dict['created_at'] = datetime.utcnow()
     property_dict['updated_at'] = datetime.utcnow()
+    property_dict['views'] = 0
+    property_dict['favorites'] = 0
     
     await db.properties.insert_one(property_dict)
     
@@ -452,7 +494,13 @@ async def search_properties(
     min_price: Optional[float] = None,
     max_price: Optional[float] = None,
     bedrooms: Optional[int] = None,
+    bathrooms: Optional[int] = None,
     condition: Optional[str] = None,
+    near_lat: Optional[float] = None,
+    near_lng: Optional[float] = None,
+    radius_km: Optional[float] = 10,
+    sort_by: Optional[str] = "created_at",
+    sort_order: Optional[str] = "desc",
     skip: int = 0,
     limit: int = 20
 ):
@@ -476,13 +524,96 @@ async def search_properties(
             query["price"] = {"$lte": max_price}
     if bedrooms is not None:
         query["bedrooms"] = bedrooms
+    if bathrooms is not None:
+        query["bathrooms"] = bathrooms
     if condition:
         query["condition"] = condition
     
+    # Location-based search
+    if near_lat is not None and near_lng is not None:
+        query["latitude"] = {"$exists": True, "$ne": None}
+        query["longitude"] = {"$exists": True, "$ne": None}
+    
+    # Sort configuration
+    sort_direction = DESCENDING if sort_order == "desc" else ASCENDING
+    sort_field = sort_by if sort_by in ["created_at", "price", "views", "favorites"] else "created_at"
+    
     # Execute search
-    properties = await db.properties.find(query).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    properties = await db.properties.find(query).sort(sort_field, sort_direction).skip(skip).limit(limit).to_list(limit)
+    
+    # Filter by location if specified
+    if near_lat is not None and near_lng is not None:
+        from math import radians, cos, sin, asin, sqrt
+        
+        def haversine(lon1, lat1, lon2, lat2):
+            # Convert decimal degrees to radians
+            lon1, lat1, lon2, lat2 = map(radians, [lon1, lat1, lon2, lat2])
+            
+            # Haversine formula
+            dlon = lon2 - lon1
+            dlat = lat2 - lat1
+            a = sin(dlat/2)**2 + cos(lat1) * cos(lat2) * sin(dlon/2)**2
+            c = 2 * asin(sqrt(a))
+            r = 6371  # Radius of earth in kilometers
+            return c * r
+        
+        filtered_properties = []
+        for prop in properties:
+            if prop.get('latitude') and prop.get('longitude'):
+                distance = haversine(prop['longitude'], prop['latitude'], near_lng, near_lat)
+                if distance <= radius_km:
+                    prop['distance_km'] = round(distance, 2)
+                    filtered_properties.append(prop)
+        
+        properties = sorted(filtered_properties, key=lambda x: x.get('distance_km', 0))
     
     return [Property(**prop) for prop in properties]
+
+@api_router.get("/properties/{property_id}")
+async def get_property(property_id: str):
+    property_data = await db.properties.find_one({"id": property_id})
+    if not property_data:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    # Increment view count
+    await db.properties.update_one(
+        {"id": property_id},
+        {"$inc": {"views": 1}}
+    )
+    property_data["views"] = property_data.get("views", 0) + 1
+    
+    return Property(**property_data)
+
+@api_router.post("/properties/{property_id}/favorite")
+async def toggle_favorite(property_id: str, user_id: str = Query(...)):
+    property_data = await db.properties.find_one({"id": property_id})
+    if not property_data:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    # Check if user has already favorited this property
+    favorite = await db.favorites.find_one({"user_id": user_id, "property_id": property_id})
+    
+    if favorite:
+        # Remove from favorites
+        await db.favorites.delete_one({"user_id": user_id, "property_id": property_id})
+        await db.properties.update_one(
+            {"id": property_id},
+            {"$inc": {"favorites": -1}}
+        )
+        return {"favorited": False, "message": "Removed from favorites"}
+    else:
+        # Add to favorites
+        await db.favorites.insert_one({
+            "id": str(ObjectId()),
+            "user_id": user_id,
+            "property_id": property_id,
+            "created_at": datetime.utcnow()
+        })
+        await db.properties.update_one(
+            {"id": property_id},
+            {"$inc": {"favorites": 1}}
+        )
+        return {"favorited": True, "message": "Added to favorites"}
 
 @api_router.get("/ai/generate-description")
 async def generate_property_description(
@@ -518,6 +649,120 @@ async def generate_property_description(
     except Exception as e:
         return {"description": f"Propriedade {property_type} localizada em {location}. Contacte para mais informações."}
 
+# Payment Simulation Endpoints
+@api_router.post("/payments/simulate", response_model=PaymentSimulation)
+async def simulate_payment(payment_data: PaymentCreate, user_id: str = Query(...)):
+    """Simulate payment for Gold intermediary upgrade"""
+    user = await db.users.find_one({"id": user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if payment_data.payment_type == "gold_upgrade" and user['user_type'] != "intermediary":
+        raise HTTPException(status_code=400, detail="Only intermediaries can upgrade to Gold")
+    
+    if payment_data.payment_type == "gold_upgrade" and payment_data.amount != 1000:
+        raise HTTPException(status_code=400, detail="Gold upgrade fee is 1000 MZN")
+    
+    # Create payment simulation
+    payment_dict = payment_data.dict()
+    payment_dict['user_id'] = user_id
+    payment_dict['id'] = str(ObjectId())
+    payment_dict['status'] = "completed"  # Simulate successful payment
+    payment_dict['processed_at'] = datetime.utcnow()
+    
+    await db.payments.insert_one(payment_dict)
+    
+    # If Gold upgrade, update user status
+    if payment_data.payment_type == "gold_upgrade":
+        await db.users.update_one(
+            {"id": user_id},
+            {"$set": {"is_gold_intermediary": True}}
+        )
+    
+    return PaymentSimulation(**payment_dict)
+
+@api_router.get("/payments/{user_id}")
+async def get_user_payments(user_id: str):
+    payments = await db.payments.find({"user_id": user_id}).sort("created_at", -1).to_list(100)
+    return [PaymentSimulation(**payment) for payment in payments]
+
+# Admin Dashboard Endpoints
+@api_router.get("/admin/stats", response_model=AdminStats)
+async def get_admin_stats():
+    """Get admin dashboard statistics"""
+    # Get user statistics
+    total_users = await db.users.count_documents({})
+    total_properties = await db.properties.count_documents({})
+    total_contracts_signed = await db.contracts.count_documents({"signed": True})
+    gold_intermediaries = await db.users.count_documents({"is_gold_intermediary": True})
+    
+    # Calculate revenue this month
+    current_month = datetime.utcnow().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    revenue_pipeline = [
+        {"$match": {"created_at": {"$gte": current_month}, "status": "completed"}},
+        {"$group": {"_id": None, "total": {"$sum": "$amount"}}}
+    ]
+    revenue_result = await db.payments.aggregate(revenue_pipeline).to_list(1)
+    revenue_this_month = revenue_result[0]["total"] if revenue_result else 0
+    
+    # Get popular provinces
+    province_pipeline = [
+        {"$group": {"_id": "$province", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}},
+        {"$limit": 5}
+    ]
+    popular_provinces = await db.properties.aggregate(province_pipeline).to_list(5)
+    
+    # Get recent activities (simplified)
+    recent_activities = [
+        {"type": "user_registration", "count": await db.users.count_documents({"created_at": {"$gte": current_month}})},
+        {"type": "property_listings", "count": await db.properties.count_documents({"created_at": {"$gte": current_month}})},
+        {"type": "contracts_signed", "count": await db.contracts.count_documents({"signed_at": {"$gte": current_month}})}
+    ]
+    
+    return AdminStats(
+        total_users=total_users,
+        total_properties=total_properties,
+        total_contracts_signed=total_contracts_signed,
+        gold_intermediaries=gold_intermediaries,
+        revenue_this_month=float(revenue_this_month),
+        popular_provinces=[{"province": p["_id"], "count": p["count"]} for p in popular_provinces],
+        recent_activities=recent_activities
+    )
+
+@api_router.get("/admin/users")
+async def get_all_users(skip: int = 0, limit: int = 50, user_type: Optional[str] = None):
+    """Get all users for admin dashboard"""
+    query = {}
+    if user_type:
+        query["user_type"] = user_type
+    
+    users = await db.users.find(query, {"password": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    return users
+
+@api_router.get("/admin/properties")
+async def get_all_properties(skip: int = 0, limit: int = 50, is_verified: Optional[bool] = None):
+    """Get all properties for admin dashboard"""
+    query = {}
+    if is_verified is not None:
+        query["is_verified"] = is_verified
+    
+    properties = await db.properties.find(query).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    return properties
+
+@api_router.put("/admin/properties/{property_id}/verify")
+async def verify_property(property_id: str, verified: bool = Query(...)):
+    """Verify or reject a property"""
+    result = await db.properties.update_one(
+        {"id": property_id},
+        {"$set": {"is_verified": verified, "updated_at": datetime.utcnow()}}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    return {"message": f"Property {'verified' if verified else 'rejected'} successfully"}
+
 # Include the router in the main app
 app.include_router(api_router)
 
@@ -544,7 +789,10 @@ async def startup_db():
     await db.properties.create_index([("province", ASCENDING), ("district", ASCENDING)])
     await db.properties.create_index([("property_type", ASCENDING), ("listing_type", ASCENDING)])
     await db.properties.create_index([("price", ASCENDING)])
+    await db.properties.create_index([("latitude", ASCENDING), ("longitude", ASCENDING)])
     await db.contracts.create_index([("user_id", ASCENDING)])
+    await db.payments.create_index([("user_id", ASCENDING), ("created_at", DESCENDING)])
+    await db.favorites.create_index([("user_id", ASCENDING), ("property_id", ASCENDING)], unique=True)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
