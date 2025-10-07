@@ -318,25 +318,9 @@ class ChitlhangoAPITester:
                 "amenities": ["parking", "security", "elevator", "balcony"]
             }
             
-            # Try multiple approaches due to API design issue
-            
-            # Approach 1: JSON body with form data (should fail due to mixed content types)
-            response = self.session.post(f"{self.base_url}/properties", json=property_data, data={'owner_id': owner_id})
-            
-            if response.status_code != 200:
-                # Approach 2: Multipart form with JSON string
-                files = {
-                    'property_data': (None, json.dumps(property_data), 'application/json'),
-                    'owner_id': (None, owner_id)
-                }
-                response = self.session.post(f"{self.base_url}/properties", files=files)
-            
-            if response.status_code != 200:
-                # Approach 3: All as form data (will likely fail due to Pydantic model expectation)
-                all_form_data = property_data.copy()
-                all_form_data['owner_id'] = owner_id
-                all_form_data['amenities'] = ','.join(all_form_data['amenities'])
-                response = self.session.post(f"{self.base_url}/properties", data=all_form_data)
+            # Use correct API format: JSON body with query parameter
+            params = {'owner_id': owner_id}
+            response = self.session.post(f"{self.base_url}/properties", json=property_data, params=params)
             
             if response.status_code == 200:
                 data = response.json()
