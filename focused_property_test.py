@@ -45,12 +45,22 @@ def test_complete_property_flow():
     
     user_data = response.json()
     owner_id = user_data["user"]["id"]
-    contract_id = user_data["user"]["contract_id"]
+    contract_id = user_data["user"].get("contract_id")
     print(f"✅ Property owner registered successfully: {owner_id}")
     print(f"   Contract ID: {contract_id}")
     
-    # Step 2: Sign their digital contract
-    print("2️⃣ Signing digital contract...")
+    # Step 2: Get the contract first, then sign it
+    print("2️⃣ Getting user contract...")
+    response = session.get(f"{BACKEND_URL}/contracts/{owner_id}")
+    if response.status_code != 200:
+        print(f"❌ Contract retrieval failed: {response.status_code} - {response.text}")
+        return False
+    
+    contract_data = response.json()
+    contract_id = contract_data["id"]
+    print(f"✅ Contract retrieved: {contract_id}")
+    
+    print("3️⃣ Signing digital contract...")
     form_data = {"user_id": owner_id}
     response = session.post(f"{BACKEND_URL}/contracts/{contract_id}/sign", data=form_data)
     if response.status_code != 200:
