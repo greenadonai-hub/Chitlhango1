@@ -735,4 +735,23 @@ const styles = StyleSheet.create({
     color: '#006400',
     fontSize: 14,
   },
+  locationInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  locationText: {
+    fontSize: 12,
+    color: '#333333',
+    marginLeft: 8,
+    flex: 1,
+  },
+  locationNote: {
+    fontSize: 12,
+    color: '#666666',
+    fontStyle: 'italic',
+    marginTop: 8,
+    lineHeight: 16,
+  },
 });
