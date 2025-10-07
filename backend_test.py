@@ -103,28 +103,29 @@ class ChitlhangoAPITester:
     
     def test_user_registration(self):
         """Test user registration for all 3 user types"""
+        timestamp = str(int(time.time()))
         user_types = [
             {
                 "type": "property_owner",
                 "name": "António Machado",
-                "email": "antonio.machado@email.com",
-                "phone": "+258849876543",
+                "email": f"antonio.machado.{timestamp}@email.com",
+                "phone": f"+25884{timestamp[-7:]}",
                 "password": "SecurePass123!",
                 "requires_document": True
             },
             {
                 "type": "intermediary", 
                 "name": "Isabel Fernandes",
-                "email": "isabel.fernandes@email.com",
-                "phone": "+258845678901",
+                "email": f"isabel.fernandes.{timestamp}@email.com",
+                "phone": f"+25885{timestamp[-7:]}",
                 "password": "SecurePass456!",
                 "requires_document": True
             },
             {
                 "type": "client",
                 "name": "Pedro Nunes",
-                "email": "pedro.nunes@email.com", 
-                "phone": "+258842345678",
+                "email": f"pedro.nunes.{timestamp}@email.com", 
+                "phone": f"+25886{timestamp[-7:]}",
                 "password": "SecurePass789!",
                 "requires_document": False
             }
