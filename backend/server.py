@@ -480,6 +480,7 @@ async def create_property(property_data: PropertyCreate, owner_id: str = Query(.
     property_dict['updated_at'] = datetime.utcnow()
     property_dict['views'] = 0
     property_dict['favorites'] = 0
+    property_dict['is_active'] = True  # Ensure property is active by default
     
     await db.properties.insert_one(property_dict)
     
