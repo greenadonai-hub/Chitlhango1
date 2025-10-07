@@ -406,7 +406,11 @@ def test_enhanced_property_search():
             if len(properties) > 0:
                 log_test("Basic Property Search", True, f"Found {len(properties)} properties")
             else:
-                log_test("Basic Property Search", False, "No properties found")
+                # Check if we have created properties but search returns empty
+                if created_properties:
+                    log_test("Basic Property Search", False, f"Search returned empty but {len(created_properties)} properties were created. Possible database/filtering issue.")
+                else:
+                    log_test("Basic Property Search", False, "No properties found and none were created")
                 return False
         else:
             log_test("Basic Property Search", False, f"Search failed: {response.status_code}")
