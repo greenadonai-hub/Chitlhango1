@@ -19,21 +19,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import * as Location from 'expo-location';
-// Conditional import for maps - only on native platforms
-let MapView: any = null;
-let Marker: any = null;  
-let Circle: any = null;
-
-if (Platform.OS !== 'web') {
-  try {
-    const Maps = require('react-native-maps');
-    MapView = Maps.default;
-    Marker = Maps.Marker;
-    Circle = Maps.Circle;
-  } catch (error) {
-    console.log('Maps not available:', error);
-  }
-}
+// Maps functionality will be added in a future update with proper web compatibility
 import axios from 'axios';
 
 const PROVINCES = [
