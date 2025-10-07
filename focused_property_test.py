@@ -70,8 +70,8 @@ def test_complete_property_flow():
     contract_response = response.json()
     print(f"✅ Contract signed successfully: {contract_response['reference']}")
     
-    # Step 3: Create a property listing with the fixed API
-    print("3️⃣ Creating property listing with FIXED API (JSON body + query parameter)...")
+    # Step 4: Create a property listing with the fixed API
+    print("4️⃣ Creating property listing with FIXED API (JSON body + query parameter)...")
     property_data = {
         "title": "Vivenda T4 Luxuosa em Polana Cimento",
         "description": "Vivenda moderna com 4 quartos, 3 casas de banho, piscina, jardim e garagem para 2 carros. Localizada numa das zonas mais prestigiadas de Maputo.",
