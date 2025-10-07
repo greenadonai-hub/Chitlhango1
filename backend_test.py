@@ -49,12 +49,15 @@ def make_request(method: str, endpoint: str, data: Optional[Dict] = None, params
         print(f"Request failed: {e}")
         raise
 
+# Generate unique test data with timestamp
+timestamp = str(int(time.time()))
+
 # Test Data
 TEST_USERS = {
     "property_owner": {
         "name": "João Silva",
-        "email": "joao.silva@email.com",
-        "phone": "+258843567890",
+        "email": f"joao.silva.{timestamp}@email.com",
+        "phone": f"+25884{timestamp[-7:]}",
         "password": "SecurePass123",
         "user_type": "property_owner",
         "document_type": "BI",
@@ -64,8 +67,8 @@ TEST_USERS = {
     },
     "intermediary": {
         "name": "Maria Santos",
-        "email": "maria.santos@email.com", 
-        "phone": "+258847654321",
+        "email": f"maria.santos.{timestamp}@email.com", 
+        "phone": f"+25885{timestamp[-7:]}",
         "password": "SecurePass456",
         "user_type": "intermediary",
         "document_type": "BI",
@@ -75,8 +78,8 @@ TEST_USERS = {
     },
     "client": {
         "name": "Carlos Pereira",
-        "email": "carlos.pereira@email.com",
-        "phone": "+258849876543",
+        "email": f"carlos.pereira.{timestamp}@email.com",
+        "phone": f"+25886{timestamp[-7:]}",
         "password": "SecurePass789",
         "user_type": "client",
         "province": "Sofala",
