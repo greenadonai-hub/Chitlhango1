@@ -292,31 +292,16 @@ export default function SearchScreen() {
                   keyboardType="numeric"
                 />
                 
-                {Platform.OS !== 'web' && (
-                  <View style={styles.mapContainer}>
-                    <MapView
-                      style={styles.map}
-                      region={{
-                        latitude: filters.location.latitude,
-                        longitude: filters.location.longitude,
-                        latitudeDelta: 0.0922,
-                        longitudeDelta: 0.0421,
-                      }}
-                    >
-                      <Marker
-                        coordinate={filters.location}
-                        title="Sua Localização"
-                        pinColor="#006400"
-                      />
-                      <Circle
-                        center={filters.location}
-                        radius={filters.radius * 1000} // Convert km to meters
-                        strokeColor="#006400"
-                        fillColor="rgba(0, 100, 0, 0.1)"
-                      />
-                    </MapView>
-                  </View>
-                )}
+                <View style={styles.locationInfo}>
+                  <MaterialCommunityIcons name="map-marker-check" size={24} color="#006400" />
+                  <Text style={styles.locationText}>
+                    Localização obtida: {filters.location.latitude.toFixed(4)}, {filters.location.longitude.toFixed(4)}
+                  </Text>
+                </View>
+                
+                <Text style={styles.locationNote}>
+                  Propriedades dentro de {filters.radius}km da sua localização serão priorizadas nos resultados.
+                </Text>
               </View>
             )}
 
