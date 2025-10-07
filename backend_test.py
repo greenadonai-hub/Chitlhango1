@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """
-Comprehensive Backend API Tests for Chitlhango - Green Property Mozambique
-Tests all authentication, contract, property, and AI integration endpoints
+Chitlhango Phase 2 Backend Testing Suite
+Testing enhanced features: location search, payment simulation, admin dashboard, favorites system
 """
 
 import requests
 import json
-import base64
 import time
 from datetime import datetime
-import os
+from typing import Dict, Any, Optional
 
-# Get backend URL from frontend .env
-BACKEND_URL = "https://chitlhango-moz.preview.emergentagent.com/api"
+# Configuration
+BASE_URL = "https://chitlhango-moz.preview.emergentagent.com/api"
+TEST_RESULTS = []
 
 class ChitlhangoAPITester:
     def __init__(self):
