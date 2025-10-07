@@ -615,15 +615,6 @@ const styles = StyleSheet.create({
   radiusInput: {
     marginBottom: 12,
   },
-  mapContainer: {
-    height: 200,
-    borderRadius: 8,
-    overflow: 'hidden',
-    marginTop: 8,
-  },
-  map: {
-    flex: 1,
-  },
   horizontalScroll: {
     paddingVertical: 4,
   },
