@@ -202,7 +202,7 @@ export default function ProfileScreen() {
                 description="1000 MT/mês - Sem divisão de comissão"
                 left={(props) => <List.Icon {...props} icon="star-outline" />}
                 right={(props) => <List.Icon {...props} icon="chevron-right" />}
-                onPress={() => Alert.alert('Gold', 'Funcionalidade de pagamento será implementada na próxima fase')}
+                onPress={() => navigation.navigate('Payment', { paymentType: 'gold_upgrade' })}
               />
             )}
           </Card.Content>
