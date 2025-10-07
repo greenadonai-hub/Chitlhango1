@@ -191,9 +191,9 @@ def test_user_registration_and_contracts():
                     contract = contract_response.json()
                     contract_id = contract["id"]
                     
-                    # Sign contract
-                    sign_data = {"user_id": user_id}
-                    sign_response = make_request("POST", f"/contracts/{contract_id}/sign", sign_data)
+                    # Sign contract - use form data as expected by the API
+                    import requests
+                    sign_response = requests.post(f"{BASE_URL}/contracts/{contract_id}/sign", data={"user_id": user_id})
                     if sign_response.status_code == 200:
                         signed_contracts[user_type] = contract_id
                         log_test(f"Contract Signing - {user_type}", True, "Contract signed successfully")
