@@ -47,6 +47,7 @@ def test_complete_property_flow():
     owner_id = user_data["user"]["id"]
     contract_id = user_data["user"]["contract_id"]
     print(f"✅ Property owner registered successfully: {owner_id}")
+    print(f"   Contract ID: {contract_id}")
     
     # Step 2: Sign their digital contract
     print("2️⃣ Signing digital contract...")
