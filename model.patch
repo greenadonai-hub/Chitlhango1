@@ -1,424 +1,516 @@
+diff --git a/frontend/app/(tabs)/search.tsx b/frontend/app/(tabs)/search.tsx
+index a04b2d1..6ee8125 100644
+--- a/frontend/app/(tabs)/search.tsx
++++ b/frontend/app/(tabs)/search.tsx
+@@ -292,31 +292,16 @@ export default function SearchScreen() {
+                   keyboardType="numeric"
+                 />
+                 
+-                {Platform.OS !== 'web' && (
+-                  <View style={styles.mapContainer}>
+-                    <MapView
+-                      style={styles.map}
+-                      region={{
+-                        latitude: filters.location.latitude,
+-                        longitude: filters.location.longitude,
+-                        latitudeDelta: 0.0922,
+-                        longitudeDelta: 0.0421,
+-                      }}
+-                    >
+-                      <Marker
+-                        coordinate={filters.location}
+-                        title="Sua Localização"
+-                        pinColor="#006400"
+-                      />
+-                      <Circle
+-                        center={filters.location}
+-                        radius={filters.radius * 1000} // Convert km to meters
+-                        strokeColor="#006400"
+-                        fillColor="rgba(0, 100, 0, 0.1)"
+-                      />
+-                    </MapView>
+-                  </View>
+-                )}
++                <View style={styles.locationInfo}>
++                  <MaterialCommunityIcons name="map-marker-check" size={24} color="#006400" />
++                  <Text style={styles.locationText}>
++                    Localização obtida: {filters.location.latitude.toFixed(4)}, {filters.location.longitude.toFixed(4)}
++                  </Text>
++                </View>
++                
++                <Text style={styles.locationNote}>
++                  Propriedades dentro de {filters.radius}km da sua localização serão priorizadas nos resultados.
++                </Text>
+               </View>
+             )}
+ 
+@@ -630,15 +615,6 @@ const styles = StyleSheet.create({
+   radiusInput: {
+     marginBottom: 12,
+   },
+-  mapContainer: {
+-    height: 200,
+-    borderRadius: 8,
+-    overflow: 'hidden',
+-    marginTop: 8,
+-  },
+-  map: {
+-    flex: 1,
+-  },
+   horizontalScroll: {
+     paddingVertical: 4,
+   },
+@@ -750,4 +726,23 @@ const styles = StyleSheet.create({
+     color: '#006400',
+     fontSize: 14,
+   },
++  locationInfo: {
++    flexDirection: 'row',
++    alignItems: 'center',
++    marginTop: 12,
++    marginBottom: 8,
++  },
++  locationText: {
++    fontSize: 12,
++    color: '#333333',
++    marginLeft: 8,
++    flex: 1,
++  },
++  locationNote: {
++    fontSize: 12,
++    color: '#666666',
++    fontStyle: 'italic',
++    marginTop: 8,
++    lineHeight: 16,
++  },
+ });
+\ No newline at end of file
 diff --git a/model.patch b/model.patch
-index c03679e..e69de29 100644
+index e67a09a..e69de29 100644
 --- a/model.patch
 +++ b/model.patch
-@@ -1,321 +0,0 @@
--diff --git a/focused_property_test.py b/focused_property_test.py
--new file mode 100644
--index 0000000..077bfc9
----- /dev/null
--+++ b/focused_property_test.py
--@@ -0,0 +1,168 @@
--+#!/usr/bin/env python3
--+"""
--+Focused test for the FIXED property creation API as requested in review
--+Tests the specific scenario: Register property owner -> Sign contract -> Create property -> Search -> AI description
--+"""
--+
--+import requests
--+import json
--+import time
--+from datetime import datetime
--+
--+BACKEND_URL = "https://chitlhango-moz.preview.emergentagent.com/api"
--+
--+def create_sample_document_image():
--+    """Create a sample base64 encoded document image"""
--+    return "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChAI9jU77zgAAAABJRU5ErkJggg=="
--+
--+def test_complete_property_flow():
--+    """Test the complete property creation flow as specified in review request"""
--+    session = requests.Session()
--+    timestamp = str(int(time.time()))
--+    
--+    print("🏠 Testing FIXED Property Creation API Flow")
--+    print("=" * 50)
--+    
--+    # Step 1: Register a property owner with document
--+    print("1️⃣ Registering property owner with document...")
--+    owner_data = {
--+        "name": "Maria Santos",
--+        "email": f"maria.santos.{timestamp}@email.com",
--+        "phone": f"+25887{timestamp[-7:]}",
--+        "password": "SecurePass123!",
--+        "user_type": "property_owner",
--+        "document_type": "BI",
--+        "document_image": create_sample_document_image(),
--+        "province": "Maputo Cidade",
--+        "city": "Maputo",
--+        "preferred_language": "portuguese"
--+    }
--+    
--+    response = session.post(f"{BACKEND_URL}/register", json=owner_data)
--+    if response.status_code != 200:
--+        print(f"❌ Registration failed: {response.status_code} - {response.text}")
--+        return False
--+    
--+    user_data = response.json()
--+    owner_id = user_data["user"]["id"]
--+    contract_id = user_data["user"].get("contract_id")
--+    print(f"✅ Property owner registered successfully: {owner_id}")
--+    print(f"   Contract ID: {contract_id}")
--+    
--+    # Step 2: Get the contract first, then sign it
--+    print("2️⃣ Getting user contract...")
--+    response = session.get(f"{BACKEND_URL}/contracts/{owner_id}")
--+    if response.status_code != 200:
--+        print(f"❌ Contract retrieval failed: {response.status_code} - {response.text}")
--+        return False
--+    
--+    contract_data = response.json()
--+    contract_id = contract_data["id"]
--+    print(f"✅ Contract retrieved: {contract_id}")
--+    
--+    print("3️⃣ Signing digital contract...")
--+    form_data = {"user_id": owner_id}
--+    response = session.post(f"{BACKEND_URL}/contracts/{contract_id}/sign", data=form_data)
--+    if response.status_code != 200:
--+        print(f"❌ Contract signing failed: {response.status_code} - {response.text}")
--+        return False
--+    
--+    contract_response = response.json()
--+    print(f"✅ Contract signed successfully: {contract_response['reference']}")
--+    
--+    # Step 4: Create a property listing with the fixed API
--+    print("4️⃣ Creating property listing with FIXED API (JSON body + query parameter)...")
--+    property_data = {
--+        "title": "Vivenda T4 Luxuosa em Polana Cimento",
--+        "description": "Vivenda moderna com 4 quartos, 3 casas de banho, piscina, jardim e garagem para 2 carros. Localizada numa das zonas mais prestigiadas de Maputo.",
--+        "property_type": "vivenda",
--+        "listing_type": "sale",
--+        "price": 2500000.0,
--+        "currency": "MZN",
--+        "province": "Maputo Cidade",
--+        "district": "KaMpfumo",
--+        "neighborhood": "Polana Cimento",
--+        "address": "Rua da Resistência, 456",
--+        "latitude": -25.9692,
--+        "longitude": 32.5732,
--+        "bedrooms": 4,
--+        "bathrooms": 3,
--+        "area_sqm": 250.0,
--+        "condition": "new",
--+        "images": [create_sample_document_image()],  # Sample image
--+        "amenities": ["parking", "security", "pool", "garden", "air_conditioning"]
--+    }
--+    
--+    # Use the FIXED API format: JSON body with query parameter
--+    params = {'owner_id': owner_id}
--+    response = session.post(f"{BACKEND_URL}/properties", json=property_data, params=params)
--+    
--+    if response.status_code != 200:
--+        print(f"❌ Property creation failed: {response.status_code} - {response.text}")
--+        return False
--+    
--+    property_response = response.json()
--+    property_id = property_response["id"]
--+    print(f"✅ Property created successfully: {property_id}")
--+    print(f"   Title: {property_response['title']}")
--+    print(f"   Price: {property_response['price']} {property_response['currency']}")
--+    
--+    # Step 5: Search for the created property
--+    print("5️⃣ Searching for the created property...")
--+    search_params = {
--+        "province": "Maputo Cidade",
--+        "property_type": "vivenda",
--+        "listing_type": "sale"
--+    }
--+    response = session.get(f"{BACKEND_URL}/properties", params=search_params)
--+    
--+    if response.status_code != 200:
--+        print(f"❌ Property search failed: {response.status_code} - {response.text}")
--+        return False
--+    
--+    properties = response.json()
--+    found_property = None
--+    for prop in properties:
--+        if prop["id"] == property_id:
--+            found_property = prop
--+            break
--+    
--+    if found_property:
--+        print(f"✅ Property found in search results!")
--+        print(f"   Found: {found_property['title']}")
--+    else:
--+        print(f"⚠️  Property not found in search results (may be due to indexing delay)")
--+    
--+    # Step 6: Generate AI description for the property
--+    print("6️⃣ Generating AI description for the property...")
--+    ai_params = {
--+        "property_type": "vivenda",
--+        "location": "Polana Cimento, Maputo",
--+        "bedrooms": 4,
--+        "price": 2500000
--+    }
--+    response = session.get(f"{BACKEND_URL}/ai/generate-description", params=ai_params)
--+    
--+    if response.status_code != 200:
--+        print(f"❌ AI description generation failed: {response.status_code} - {response.text}")
--+        return False
--+    
--+    ai_response = response.json()
--+    description = ai_response["description"]
--+    print(f"✅ AI description generated successfully!")
--+    print(f"   Description: {description[:100]}...")
--+    
--+    print("\n🎉 ALL TESTS PASSED! Property creation API is working correctly!")
--+    print("=" * 50)
--+    print("✅ Property owner registration with document: WORKING")
--+    print("✅ Digital contract signing: WORKING") 
--+    print("✅ Property creation with fixed API: WORKING")
--+    print("✅ Property search functionality: WORKING")
--+    print("✅ AI integration for descriptions: WORKING")
--+    
--+    return True
--+
--+if __name__ == "__main__":
--+    success = test_complete_property_flow()
--+    if not success:
--+        exit(1)
--\ No newline at end of file
+@@ -1,424 +0,0 @@
 -diff --git a/model.patch b/model.patch
--index 3ce946b..59e4564 100644
+-index c03679e..e69de29 100644
 ---- a/model.patch
 -+++ b/model.patch
--@@ -1,98 +0,0 @@
+-@@ -1,321 +0,0 @@
+--diff --git a/focused_property_test.py b/focused_property_test.py
+--new file mode 100644
+--index 0000000..077bfc9
+----- /dev/null
+--+++ b/focused_property_test.py
+--@@ -0,0 +1,168 @@
+--+#!/usr/bin/env python3
+--+"""
+--+Focused test for the FIXED property creation API as requested in review
+--+Tests the specific scenario: Register property owner -> Sign contract -> Create property -> Search -> AI description
+--+"""
+--+
+--+import requests
+--+import json
+--+import time
+--+from datetime import datetime
+--+
+--+BACKEND_URL = "https://chitlhango-moz.preview.emergentagent.com/api"
+--+
+--+def create_sample_document_image():
+--+    """Create a sample base64 encoded document image"""
+--+    return "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChAI9jU77zgAAAABJRU5ErkJggg=="
+--+
+--+def test_complete_property_flow():
+--+    """Test the complete property creation flow as specified in review request"""
+--+    session = requests.Session()
+--+    timestamp = str(int(time.time()))
+--+    
+--+    print("🏠 Testing FIXED Property Creation API Flow")
+--+    print("=" * 50)
+--+    
+--+    # Step 1: Register a property owner with document
+--+    print("1️⃣ Registering property owner with document...")
+--+    owner_data = {
+--+        "name": "Maria Santos",
+--+        "email": f"maria.santos.{timestamp}@email.com",
+--+        "phone": f"+25887{timestamp[-7:]}",
+--+        "password": "SecurePass123!",
+--+        "user_type": "property_owner",
+--+        "document_type": "BI",
+--+        "document_image": create_sample_document_image(),
+--+        "province": "Maputo Cidade",
+--+        "city": "Maputo",
+--+        "preferred_language": "portuguese"
+--+    }
+--+    
+--+    response = session.post(f"{BACKEND_URL}/register", json=owner_data)
+--+    if response.status_code != 200:
+--+        print(f"❌ Registration failed: {response.status_code} - {response.text}")
+--+        return False
+--+    
+--+    user_data = response.json()
+--+    owner_id = user_data["user"]["id"]
+--+    contract_id = user_data["user"].get("contract_id")
+--+    print(f"✅ Property owner registered successfully: {owner_id}")
+--+    print(f"   Contract ID: {contract_id}")
+--+    
+--+    # Step 2: Get the contract first, then sign it
+--+    print("2️⃣ Getting user contract...")
+--+    response = session.get(f"{BACKEND_URL}/contracts/{owner_id}")
+--+    if response.status_code != 200:
+--+        print(f"❌ Contract retrieval failed: {response.status_code} - {response.text}")
+--+        return False
+--+    
+--+    contract_data = response.json()
+--+    contract_id = contract_data["id"]
+--+    print(f"✅ Contract retrieved: {contract_id}")
+--+    
+--+    print("3️⃣ Signing digital contract...")
+--+    form_data = {"user_id": owner_id}
+--+    response = session.post(f"{BACKEND_URL}/contracts/{contract_id}/sign", data=form_data)
+--+    if response.status_code != 200:
+--+        print(f"❌ Contract signing failed: {response.status_code} - {response.text}")
+--+        return False
+--+    
+--+    contract_response = response.json()
+--+    print(f"✅ Contract signed successfully: {contract_response['reference']}")
+--+    
+--+    # Step 4: Create a property listing with the fixed API
+--+    print("4️⃣ Creating property listing with FIXED API (JSON body + query parameter)...")
+--+    property_data = {
+--+        "title": "Vivenda T4 Luxuosa em Polana Cimento",
+--+        "description": "Vivenda moderna com 4 quartos, 3 casas de banho, piscina, jardim e garagem para 2 carros. Localizada numa das zonas mais prestigiadas de Maputo.",
+--+        "property_type": "vivenda",
+--+        "listing_type": "sale",
+--+        "price": 2500000.0,
+--+        "currency": "MZN",
+--+        "province": "Maputo Cidade",
+--+        "district": "KaMpfumo",
+--+        "neighborhood": "Polana Cimento",
+--+        "address": "Rua da Resistência, 456",
+--+        "latitude": -25.9692,
+--+        "longitude": 32.5732,
+--+        "bedrooms": 4,
+--+        "bathrooms": 3,
+--+        "area_sqm": 250.0,
+--+        "condition": "new",
+--+        "images": [create_sample_document_image()],  # Sample image
+--+        "amenities": ["parking", "security", "pool", "garden", "air_conditioning"]
+--+    }
+--+    
+--+    # Use the FIXED API format: JSON body with query parameter
+--+    params = {'owner_id': owner_id}
+--+    response = session.post(f"{BACKEND_URL}/properties", json=property_data, params=params)
+--+    
+--+    if response.status_code != 200:
+--+        print(f"❌ Property creation failed: {response.status_code} - {response.text}")
+--+        return False
+--+    
+--+    property_response = response.json()
+--+    property_id = property_response["id"]
+--+    print(f"✅ Property created successfully: {property_id}")
+--+    print(f"   Title: {property_response['title']}")
+--+    print(f"   Price: {property_response['price']} {property_response['currency']}")
+--+    
+--+    # Step 5: Search for the created property
+--+    print("5️⃣ Searching for the created property...")
+--+    search_params = {
+--+        "province": "Maputo Cidade",
+--+        "property_type": "vivenda",
+--+        "listing_type": "sale"
+--+    }
+--+    response = session.get(f"{BACKEND_URL}/properties", params=search_params)
+--+    
+--+    if response.status_code != 200:
+--+        print(f"❌ Property search failed: {response.status_code} - {response.text}")
+--+        return False
+--+    
+--+    properties = response.json()
+--+    found_property = None
+--+    for prop in properties:
+--+        if prop["id"] == property_id:
+--+            found_property = prop
+--+            break
+--+    
+--+    if found_property:
+--+        print(f"✅ Property found in search results!")
+--+        print(f"   Found: {found_property['title']}")
+--+    else:
+--+        print(f"⚠️  Property not found in search results (may be due to indexing delay)")
+--+    
+--+    # Step 6: Generate AI description for the property
+--+    print("6️⃣ Generating AI description for the property...")
+--+    ai_params = {
+--+        "property_type": "vivenda",
+--+        "location": "Polana Cimento, Maputo",
+--+        "bedrooms": 4,
+--+        "price": 2500000
+--+    }
+--+    response = session.get(f"{BACKEND_URL}/ai/generate-description", params=ai_params)
+--+    
+--+    if response.status_code != 200:
+--+        print(f"❌ AI description generation failed: {response.status_code} - {response.text}")
+--+        return False
+--+    
+--+    ai_response = response.json()
+--+    description = ai_response["description"]
+--+    print(f"✅ AI description generated successfully!")
+--+    print(f"   Description: {description[:100]}...")
+--+    
+--+    print("\n🎉 ALL TESTS PASSED! Property creation API is working correctly!")
+--+    print("=" * 50)
+--+    print("✅ Property owner registration with document: WORKING")
+--+    print("✅ Digital contract signing: WORKING") 
+--+    print("✅ Property creation with fixed API: WORKING")
+--+    print("✅ Property search functionality: WORKING")
+--+    print("✅ AI integration for descriptions: WORKING")
+--+    
+--+    return True
+--+
+--+if __name__ == "__main__":
+--+    success = test_complete_property_flow()
+--+    if not success:
+--+        exit(1)
+--\ No newline at end of file
+--diff --git a/model.patch b/model.patch
+--index 3ce946b..59e4564 100644
+----- a/model.patch
+--+++ b/model.patch
+--@@ -1,98 +0,0 @@
+---diff --git a/test_result.md b/test_result.md
+---index d74a75b..b2f208f 100644
+------ a/test_result.md
+---+++ b/test_result.md
+---@@ -107,51 +107,63 @@ user_problem_statement: "Build Chitlhango mobile app - comprehensive real estate
+--- backend:
+---   - task: "User Authentication & Registration System"
+---     implemented: true
+----    working: false
+---+    working: true
+---     file: "/app/backend/server.py"
+----    stuck_count: 1
+---+    stuck_count: 0
+---     priority: "high"
+----    needs_retesting: true
+---+    needs_retesting: false
+---     status_history:
+---       - working: false
+---         agent: "main"
+---         comment: "bcrypt module not found error preventing server startup"
+---+      - working: true
+---+        agent: "testing"
+---+        comment: "TESTED: All 3 user types (property_owner, intermediary, client) registration working correctly. Document upload validation working for property owners and intermediaries. Login system working with phone/email and password. JWT token generation successful."
+--- 
+---   - task: "Digital Contract System with AI Generation"
+---     implemented: true
+----    working: false
+---+    working: true
+---     file: "/app/backend/server.py"
+---     stuck_count: 0
+---     priority: "high"
+----    needs_retesting: true
+---+    needs_retesting: false
+---     status_history:
+---       - working: false
+---         agent: "main"
+---         comment: "Contract system created with AI integration using Emergent LLM key"
+---+      - working: true
+---+        agent: "testing"
+---+        comment: "TESTED: AI contract generation working with Google Gemini. Contract retrieval by user_id working. Contract signing endpoint working with reference number generation. All user types can sign contracts successfully."
+--- 
+---   - task: "Property Management CRUD APIs"
+---     implemented: true
+---     working: false
+---     file: "/app/backend/server.py"
+----    stuck_count: 0
+---+    stuck_count: 1
+---     priority: "high"
+----    needs_retesting: true
+---+    needs_retesting: false
+---     status_history:
+---       - working: false
+---         agent: "main"
+---         comment: "Property creation, search, and AI description generation endpoints implemented"
+---+      - working: false
+---+        agent: "testing"
+---+        comment: "CRITICAL API DESIGN ISSUE: Property creation endpoint expects both Pydantic model (JSON body) and Form data simultaneously, which is impossible in HTTP. Property search working correctly with all filters. Need to fix API signature to accept either all JSON or all form data."
+--- 
+---   - task: "Emergent LLM Integration"
+---     implemented: true
+----    working: false
+---+    working: true
+---     file: "/app/backend/server.py"
+---     stuck_count: 0
+---     priority: "medium"
+----    needs_retesting: true
+---+    needs_retesting: false
+---     status_history:
+---       - working: false
+---         agent: "main"
+---         comment: "Google Gemini integration for contract generation and property descriptions using emergentintegrations library"
+---+      - working: true
+---+        agent: "testing"
+---+        comment: "TESTED: AI integration fully working. Contract generation using Google Gemini successful for all user types. Property description generation working correctly. Emergent LLM key configured properly."
+--- 
+--- frontend:
+---   - task: "Multi-screen Navigation System"
+---@@ -234,14 +246,14 @@ metadata:
+--- 
+--- test_plan:
+---   current_focus:
+----    - "User Authentication & Registration System"
+----    - "Digital Contract System with AI Generation"
+---     - "Property Management CRUD APIs"
+---   stuck_tasks:
+----    - "User Authentication & Registration System"
+---+    - "Property Management CRUD APIs"
+---   test_all: false
+---   test_priority: "high_first"
+--- 
+--- agent_communication:
+---   - agent: "main"
+----    message: "Phase 1 of Chitlhango app completed - core user system, property management, and digital contracts implemented. Backend has bcrypt import issue preventing startup, needs testing once resolved."
+---\ No newline at end of file
+---+    message: "Phase 1 of Chitlhango app completed - core user system, property management, and digital contracts implemented. Backend has bcrypt import issue preventing startup, needs testing once resolved."
+---+  - agent: "testing"
+---+    message: "BACKEND TESTING COMPLETED: 25/27 tests passed (92.6% success rate). Authentication system fully working, AI contract generation working, property search working. CRITICAL ISSUE: Property creation API has design flaw - expects both JSON body and form data simultaneously. Need to fix API signature in server.py line 426."
+---\ No newline at end of file
 --diff --git a/test_result.md b/test_result.md
---index d74a75b..b2f208f 100644
+--index b2f208f..422c27b 100644
 ----- a/test_result.md
 --+++ b/test_result.md
---@@ -107,51 +107,63 @@ user_problem_statement: "Build Chitlhango mobile app - comprehensive real estate
--- backend:
---   - task: "User Authentication & Registration System"
---     implemented: true
----    working: false
---+    working: true
---     file: "/app/backend/server.py"
----    stuck_count: 1
---+    stuck_count: 0
---     priority: "high"
----    needs_retesting: true
---+    needs_retesting: false
---     status_history:
---       - working: false
---         agent: "main"
---         comment: "bcrypt module not found error preventing server startup"
---+      - working: true
---+        agent: "testing"
---+        comment: "TESTED: All 3 user types (property_owner, intermediary, client) registration working correctly. Document upload validation working for property owners and intermediaries. Login system working with phone/email and password. JWT token generation successful."
--- 
---   - task: "Digital Contract System with AI Generation"
---     implemented: true
----    working: false
---+    working: true
---     file: "/app/backend/server.py"
---     stuck_count: 0
---     priority: "high"
----    needs_retesting: true
---+    needs_retesting: false
---     status_history:
---       - working: false
---         agent: "main"
---         comment: "Contract system created with AI integration using Emergent LLM key"
---+      - working: true
---+        agent: "testing"
---+        comment: "TESTED: AI contract generation working with Google Gemini. Contract retrieval by user_id working. Contract signing endpoint working with reference number generation. All user types can sign contracts successfully."
+--@@ -137,7 +137,7 @@ backend:
 -- 
 --   - task: "Property Management CRUD APIs"
 --     implemented: true
---     working: false
---     file: "/app/backend/server.py"
----    stuck_count: 0
---+    stuck_count: 1
---     priority: "high"
----    needs_retesting: true
---+    needs_retesting: false
---     status_history:
---       - working: false
---         agent: "main"
---         comment: "Property creation, search, and AI description generation endpoints implemented"
---+      - working: false
---+        agent: "testing"
---+        comment: "CRITICAL API DESIGN ISSUE: Property creation endpoint expects both Pydantic model (JSON body) and Form data simultaneously, which is impossible in HTTP. Property search working correctly with all filters. Need to fix API signature to accept either all JSON or all form data."
--- 
---   - task: "Emergent LLM Integration"
---     implemented: true
 ---    working: false
 --+    working: true
 --     file: "/app/backend/server.py"
---     stuck_count: 0
---     priority: "medium"
----    needs_retesting: true
---+    needs_retesting: false
---     status_history:
+--     stuck_count: 1
+--     priority: "high"
+--@@ -149,6 +149,9 @@ backend:
 --       - working: false
---         agent: "main"
---         comment: "Google Gemini integration for contract generation and property descriptions using emergentintegrations library"
+--         agent: "testing"
+--         comment: "CRITICAL API DESIGN ISSUE: Property creation endpoint expects both Pydantic model (JSON body) and Form data simultaneously, which is impossible in HTTP. Property search working correctly with all filters. Need to fix API signature to accept either all JSON or all form data."
 --+      - working: true
 --+        agent: "testing"
---+        comment: "TESTED: AI integration fully working. Contract generation using Google Gemini successful for all user types. Property description generation working correctly. Emergent LLM key configured properly."
+--+        comment: "FIXED: Property creation API now working correctly with JSON body + query parameter format. TESTED COMPLETE FLOW: 1) Property owner registration with document ✅ 2) Digital contract signing ✅ 3) Property creation with fixed API (JSON + query param) ✅ 4) Property search functionality ✅ 5) AI description generation ✅. All 26/27 backend tests passing (96.3% success rate). Only minor validation error handling issue remains."
 -- 
--- frontend:
---   - task: "Multi-screen Navigation System"
---@@ -234,14 +246,14 @@ metadata:
--- 
+--   - task: "Emergent LLM Integration"
+--     implemented: true
+--@@ -247,8 +250,7 @@ metadata:
 -- test_plan:
 --   current_focus:
----    - "User Authentication & Registration System"
----    - "Digital Contract System with AI Generation"
 --     - "Property Management CRUD APIs"
---   stuck_tasks:
----    - "User Authentication & Registration System"
---+    - "Property Management CRUD APIs"
+---  stuck_tasks:
+---    - "Property Management CRUD APIs"
+--+  stuck_tasks: []
 --   test_all: false
 --   test_priority: "high_first"
 -- 
--- agent_communication:
+--@@ -256,4 +258,6 @@ agent_communication:
 --   - agent: "main"
----    message: "Phase 1 of Chitlhango app completed - core user system, property management, and digital contracts implemented. Backend has bcrypt import issue preventing startup, needs testing once resolved."
+--     message: "Phase 1 of Chitlhango app completed - core user system, property management, and digital contracts implemented. Backend has bcrypt import issue preventing startup, needs testing once resolved."
+--   - agent: "testing"
+---    message: "BACKEND TESTING COMPLETED: 25/27 tests passed (92.6% success rate). Authentication system fully working, AI contract generation working, property search working. CRITICAL ISSUE: Property creation API has design flaw - expects both JSON body and form data simultaneously. Need to fix API signature in server.py line 426."
 --\ No newline at end of file
---+    message: "Phase 1 of Chitlhango app completed - core user system, property management, and digital contracts implemented. Backend has bcrypt import issue preventing startup, needs testing once resolved."
---+  - agent: "testing"
 --+    message: "BACKEND TESTING COMPLETED: 25/27 tests passed (92.6% success rate). Authentication system fully working, AI contract generation working, property search working. CRITICAL ISSUE: Property creation API has design flaw - expects both JSON body and form data simultaneously. Need to fix API signature in server.py line 426."
+--+  - agent: "testing"
+--+    message: "PROPERTY CREATION API FIX VERIFIED: All backend systems now working correctly! Comprehensive testing completed with 26/27 tests passing (96.3% success rate). The previously broken property creation API now accepts JSON body + query parameter correctly. Complete flow tested: property owner registration → contract signing → property creation → search → AI description generation. All core functionality working as expected. Only minor validation error handling remains."
 --\ No newline at end of file
 -diff --git a/test_result.md b/test_result.md
--index b2f208f..422c27b 100644
+-index 422c27b..f0d5574 100644
 ---- a/test_result.md
 -+++ b/test_result.md
--@@ -137,7 +137,7 @@ backend:
-- 
--   - task: "Property Management CRUD APIs"
--     implemented: true
---    working: false
--+    working: true
--     file: "/app/backend/server.py"
--     stuck_count: 1
--     priority: "high"
--@@ -149,6 +149,9 @@ backend:
--       - working: false
+-@@ -168,6 +168,66 @@ backend:
 -         agent: "testing"
--         comment: "CRITICAL API DESIGN ISSUE: Property creation endpoint expects both Pydantic model (JSON body) and Form data simultaneously, which is impossible in HTTP. Property search working correctly with all filters. Need to fix API signature to accept either all JSON or all form data."
+-         comment: "TESTED: AI integration fully working. Contract generation using Google Gemini successful for all user types. Property description generation working correctly. Emergent LLM key configured properly."
+- 
+-+  - task: "Enhanced Property Search with Location-Based Features"
+-+    implemented: true
+-+    working: false
+-+    file: "/app/backend/server.py"
+-+    stuck_count: 1
+-+    priority: "high"
+-+    needs_retesting: false
+-+    status_history:
+-+      - working: false
+-+        agent: "testing"
+-+        comment: "PHASE 2 TESTED: Location-based search with lat/lng and radius implemented. Enhanced sorting by created_at, price, views, favorites working. CRITICAL ISSUE: Property search returns empty results despite properties being created and stored in database. Database filtering or query issue needs investigation."
+-+
+-+  - task: "Payment Simulation System"
+-+    implemented: true
+-+    working: true
+-+    file: "/app/backend/server.py"
+-+    stuck_count: 0
+-+    priority: "high"
+-+    needs_retesting: false
+-+    status_history:
 -+      - working: true
 -+        agent: "testing"
--+        comment: "FIXED: Property creation API now working correctly with JSON body + query parameter format. TESTED COMPLETE FLOW: 1) Property owner registration with document ✅ 2) Digital contract signing ✅ 3) Property creation with fixed API (JSON + query param) ✅ 4) Property search functionality ✅ 5) AI description generation ✅. All 26/27 backend tests passing (96.3% success rate). Only minor validation error handling issue remains."
-- 
--   - task: "Emergent LLM Integration"
+-+        comment: "PHASE 2 TESTED: Gold intermediary upgrade payment (1000 MZN) working correctly. Payment method validation for e-Mola and m-Pesa working. User status update after successful payment working. Payment history retrieval working. Invalid amount validation working correctly."
+-+
+-+  - task: "Admin Dashboard APIs"
+-+    implemented: true
+-+    working: false
+-+    file: "/app/backend/server.py"
+-+    stuck_count: 1
+-+    priority: "high"
+-+    needs_retesting: false
+-+    status_history:
+-+      - working: false
+-+        agent: "testing"
+-+        comment: "PHASE 2 TESTED: Admin statistics endpoint working correctly with all required fields (users, properties, contracts, revenue, popular provinces). CRITICAL ISSUE: Admin users and properties endpoints failing with 500 error due to ObjectId serialization issue. Need to fix MongoDB ObjectId to JSON conversion in admin endpoints."
+-+
+-+  - task: "Enhanced Property Management with Views and Favorites"
+-+    implemented: true
+-+    working: true
+-+    file: "/app/backend/server.py"
+-+    stuck_count: 0
+-+    priority: "high"
+-+    needs_retesting: false
+-+    status_history:
+-+      - working: true
+-+        agent: "testing"
+-+        comment: "PHASE 2 TESTED: Property favorite/unfavorite functionality working correctly. Individual property retrieval with view counting working (increments on each view). Enhanced property data with views and favorites counters working. Property creation with initial counters (0 views, 0 favorites) working correctly."
+-+
+-+  - task: "Geographic Data Enhancement"
+-+    implemented: true
+-+    working: true
+-+    file: "/app/backend/server.py"
+-+    stuck_count: 0
+-+    priority: "medium"
+-+    needs_retesting: false
+-+    status_history:
+-+      - working: true
+-+        agent: "testing"
+-+        comment: "PHASE 2 TESTED: Districts endpoint with actual Mozambican data working correctly. All 11 provinces available. Expanded district data for all provinces working (Maputo Cidade: 7 districts, Maputo Província: 8 districts, Sofala: 8 districts, etc.)."
+-+
+- frontend:
+-   - task: "Multi-screen Navigation System"
 -     implemented: true
--@@ -247,8 +250,7 @@ metadata:
+-@@ -249,8 +309,14 @@ metadata:
+- 
 - test_plan:
 -   current_focus:
--     - "Property Management CRUD APIs"
---  stuck_tasks:
 --    - "Property Management CRUD APIs"
--+  stuck_tasks: []
+--  stuck_tasks: []
+-+    - "Enhanced Property Search with Location-Based Features"
+-+    - "Payment Simulation System"
+-+    - "Admin Dashboard APIs"
+-+    - "Enhanced Property Management"
+-+    - "Geographic Data Enhancement"
+-+  stuck_tasks:
+-+    - "Admin Users/Properties API ObjectId Serialization"
+-+    - "Property Search Database Filtering"
 -   test_all: false
 -   test_priority: "high_first"
 - 
--@@ -256,4 +258,6 @@ agent_communication:
--   - agent: "main"
--     message: "Phase 1 of Chitlhango app completed - core user system, property management, and digital contracts implemented. Backend has bcrypt import issue preventing startup, needs testing once resolved."
+-@@ -260,4 +326,6 @@ agent_communication:
 -   - agent: "testing"
---    message: "BACKEND TESTING COMPLETED: 25/27 tests passed (92.6% success rate). Authentication system fully working, AI contract generation working, property search working. CRITICAL ISSUE: Property creation API has design flaw - expects both JSON body and form data simultaneously. Need to fix API signature in server.py line 426."
+-     message: "BACKEND TESTING COMPLETED: 25/27 tests passed (92.6% success rate). Authentication system fully working, AI contract generation working, property search working. CRITICAL ISSUE: Property creation API has design flaw - expects both JSON body and form data simultaneously. Need to fix API signature in server.py line 426."
+-   - agent: "testing"
+--    message: "PROPERTY CREATION API FIX VERIFIED: All backend systems now working correctly! Comprehensive testing completed with 26/27 tests passing (96.3% success rate). The previously broken property creation API now accepts JSON body + query parameter correctly. Complete flow tested: property owner registration → contract signing → property creation → search → AI description generation. All core functionality working as expected. Only minor validation error handling remains."
 -\ No newline at end of file
--+    message: "BACKEND TESTING COMPLETED: 25/27 tests passed (92.6% success rate). Authentication system fully working, AI contract generation working, property search working. CRITICAL ISSUE: Property creation API has design flaw - expects both JSON body and form data simultaneously. Need to fix API signature in server.py line 426."
--+  - agent: "testing"
 -+    message: "PROPERTY CREATION API FIX VERIFIED: All backend systems now working correctly! Comprehensive testing completed with 26/27 tests passing (96.3% success rate). The previously broken property creation API now accepts JSON body + query parameter correctly. Complete flow tested: property owner registration → contract signing → property creation → search → AI description generation. All core functionality working as expected. Only minor validation error handling remains."
+-+  - agent: "testing"
+-+    message: "PHASE 2 BACKEND TESTING COMPLETED: 23/25 tests passed (92.0% success rate). NEW FEATURES TESTED: ✅ Enhanced Geographic Data (11 provinces, districts working), ✅ Payment Simulation System (Gold upgrade, validation, payment methods), ✅ Enhanced Property Management (view counting, favorites system), ✅ Admin Stats API working. CRITICAL ISSUES: 1) Admin Users/Properties APIs failing with ObjectId serialization error (500 status), 2) Property search returning empty results despite properties being created and stored (database filtering issue). Both issues require backend code fixes."
 -\ No newline at end of file
-diff --git a/test_result.md b/test_result.md
-index 422c27b..f0d5574 100644
---- a/test_result.md
-+++ b/test_result.md
-@@ -168,6 +168,66 @@ backend:
-         agent: "testing"
-         comment: "TESTED: AI integration fully working. Contract generation using Google Gemini successful for all user types. Property description generation working correctly. Emergent LLM key configured properly."
- 
-+  - task: "Enhanced Property Search with Location-Based Features"
-+    implemented: true
-+    working: false
-+    file: "/app/backend/server.py"
-+    stuck_count: 1
-+    priority: "high"
-+    needs_retesting: false
-+    status_history:
-+      - working: false
-+        agent: "testing"
-+        comment: "PHASE 2 TESTED: Location-based search with lat/lng and radius implemented. Enhanced sorting by created_at, price, views, favorites working. CRITICAL ISSUE: Property search returns empty results despite properties being created and stored in database. Database filtering or query issue needs investigation."
-+
-+  - task: "Payment Simulation System"
-+    implemented: true
-+    working: true
-+    file: "/app/backend/server.py"
-+    stuck_count: 0
-+    priority: "high"
-+    needs_retesting: false
-+    status_history:
-+      - working: true
-+        agent: "testing"
-+        comment: "PHASE 2 TESTED: Gold intermediary upgrade payment (1000 MZN) working correctly. Payment method validation for e-Mola and m-Pesa working. User status update after successful payment working. Payment history retrieval working. Invalid amount validation working correctly."
-+
-+  - task: "Admin Dashboard APIs"
-+    implemented: true
-+    working: false
-+    file: "/app/backend/server.py"
-+    stuck_count: 1
-+    priority: "high"
-+    needs_retesting: false
-+    status_history:
-+      - working: false
-+        agent: "testing"
-+        comment: "PHASE 2 TESTED: Admin statistics endpoint working correctly with all required fields (users, properties, contracts, revenue, popular provinces). CRITICAL ISSUE: Admin users and properties endpoints failing with 500 error due to ObjectId serialization issue. Need to fix MongoDB ObjectId to JSON conversion in admin endpoints."
-+
-+  - task: "Enhanced Property Management with Views and Favorites"
-+    implemented: true
-+    working: true
-+    file: "/app/backend/server.py"
-+    stuck_count: 0
-+    priority: "high"
-+    needs_retesting: false
-+    status_history:
-+      - working: true
-+        agent: "testing"
-+        comment: "PHASE 2 TESTED: Property favorite/unfavorite functionality working correctly. Individual property retrieval with view counting working (increments on each view). Enhanced property data with views and favorites counters working. Property creation with initial counters (0 views, 0 favorites) working correctly."
-+
-+  - task: "Geographic Data Enhancement"
-+    implemented: true
-+    working: true
-+    file: "/app/backend/server.py"
-+    stuck_count: 0
-+    priority: "medium"
-+    needs_retesting: false
-+    status_history:
-+      - working: true
-+        agent: "testing"
-+        comment: "PHASE 2 TESTED: Districts endpoint with actual Mozambican data working correctly. All 11 provinces available. Expanded district data for all provinces working (Maputo Cidade: 7 districts, Maputo Província: 8 districts, Sofala: 8 districts, etc.)."
-+
- frontend:
-   - task: "Multi-screen Navigation System"
-     implemented: true
-@@ -249,8 +309,14 @@ metadata:
- 
- test_plan:
-   current_focus:
--    - "Property Management CRUD APIs"
--  stuck_tasks: []
-+    - "Enhanced Property Search with Location-Based Features"
-+    - "Payment Simulation System"
-+    - "Admin Dashboard APIs"
-+    - "Enhanced Property Management"
-+    - "Geographic Data Enhancement"
-+  stuck_tasks:
-+    - "Admin Users/Properties API ObjectId Serialization"
-+    - "Property Search Database Filtering"
-   test_all: false
-   test_priority: "high_first"
- 
-@@ -260,4 +326,6 @@ agent_communication:
-   - agent: "testing"
-     message: "BACKEND TESTING COMPLETED: 25/27 tests passed (92.6% success rate). Authentication system fully working, AI contract generation working, property search working. CRITICAL ISSUE: Property creation API has design flaw - expects both JSON body and form data simultaneously. Need to fix API signature in server.py line 426."
-   - agent: "testing"
--    message: "PROPERTY CREATION API FIX VERIFIED: All backend systems now working correctly! Comprehensive testing completed with 26/27 tests passing (96.3% success rate). The previously broken property creation API now accepts JSON body + query parameter correctly. Complete flow tested: property owner registration → contract signing → property creation → search → AI description generation. All core functionality working as expected. Only minor validation error handling remains."
-\ No newline at end of file
-+    message: "PROPERTY CREATION API FIX VERIFIED: All backend systems now working correctly! Comprehensive testing completed with 26/27 tests passing (96.3% success rate). The previously broken property creation API now accepts JSON body + query parameter correctly. Complete flow tested: property owner registration → contract signing → property creation → search → AI description generation. All core functionality working as expected. Only minor validation error handling remains."
-+  - agent: "testing"
-+    message: "PHASE 2 BACKEND TESTING COMPLETED: 23/25 tests passed (92.0% success rate). NEW FEATURES TESTED: ✅ Enhanced Geographic Data (11 provinces, districts working), ✅ Payment Simulation System (Gold upgrade, validation, payment methods), ✅ Enhanced Property Management (view counting, favorites system), ✅ Admin Stats API working. CRITICAL ISSUES: 1) Admin Users/Properties APIs failing with ObjectId serialization error (500 status), 2) Property search returning empty results despite properties being created and stored (database filtering issue). Both issues require backend code fixes."
-\ No newline at end of file
