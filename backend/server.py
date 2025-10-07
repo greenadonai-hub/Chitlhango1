@@ -423,7 +423,7 @@ async def sign_contract(contract_id: str, user_id: str = Form(...)):
     return {"message": "Contract signed successfully", "reference": contract['reference_number']}
 
 @api_router.post("/properties", response_model=Property)
-async def create_property(property_data: PropertyCreate, owner_id: str):
+async def create_property(property_data: PropertyCreate, owner_id: str = Query(...)):
     # Verify user is property owner
     user = await db.users.find_one({"id": owner_id, "user_type": "property_owner"})
     if not user:
