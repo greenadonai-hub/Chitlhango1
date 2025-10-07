@@ -317,10 +317,13 @@ class ChitlhangoAPITester:
                 "amenities": ["parking", "security", "elevator", "balcony"]
             }
             
-            form_data = property_data.copy()
-            form_data["owner_id"] = owner_id
+            # Send as multipart form data with JSON property_data and form owner_id
+            files = {
+                'property_data': (None, json.dumps(property_data), 'application/json'),
+                'owner_id': (None, owner_id)
+            }
             
-            response = self.session.post(f"{self.base_url}/properties", data=form_data)
+            response = self.session.post(f"{self.base_url}/properties", files=files)
             
             if response.status_code == 200:
                 data = response.json()
