@@ -738,6 +738,12 @@ async def get_all_users(skip: int = 0, limit: int = 50, user_type: Optional[str]
         query["user_type"] = user_type
     
     users = await db.users.find(query, {"password": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    
+    # Convert ObjectId to string for JSON serialization
+    for user in users:
+        if "_id" in user:
+            user["_id"] = str(user["_id"])
+    
     return users
 
 @api_router.get("/admin/properties")
@@ -748,6 +754,12 @@ async def get_all_properties(skip: int = 0, limit: int = 50, is_verified: Option
         query["is_verified"] = is_verified
     
     properties = await db.properties.find(query).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    
+    # Convert ObjectId to string for JSON serialization
+    for property in properties:
+        if "_id" in property:
+            property["_id"] = str(property["_id"])
+    
     return properties
 
 @api_router.put("/admin/properties/{property_id}/verify")
