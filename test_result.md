@@ -246,14 +246,14 @@ metadata:
 
 test_plan:
   current_focus:
-    - "User Authentication & Registration System"
-    - "Digital Contract System with AI Generation"
     - "Property Management CRUD APIs"
   stuck_tasks:
-    - "User Authentication & Registration System"
+    - "Property Management CRUD APIs"
   test_all: false
   test_priority: "high_first"
 
 agent_communication:
   - agent: "main"
     message: "Phase 1 of Chitlhango app completed - core user system, property management, and digital contracts implemented. Backend has bcrypt import issue preventing startup, needs testing once resolved."
+  - agent: "testing"
+    message: "BACKEND TESTING COMPLETED: 25/27 tests passed (92.6% success rate). Authentication system fully working, AI contract generation working, property search working. CRITICAL ISSUE: Property creation API has design flaw - expects both JSON body and form data simultaneously. Need to fix API signature in server.py line 426."
