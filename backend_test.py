@@ -106,25 +106,25 @@ class ChitlhangoAPITester:
         user_types = [
             {
                 "type": "property_owner",
-                "name": "João Silva",
-                "email": "joao.silva@email.com",
-                "phone": "+258843123456",
+                "name": "António Machado",
+                "email": "antonio.machado@email.com",
+                "phone": "+258849876543",
                 "password": "SecurePass123!",
                 "requires_document": True
             },
             {
                 "type": "intermediary", 
-                "name": "Maria Santos",
-                "email": "maria.santos@email.com",
-                "phone": "+258847654321",
+                "name": "Isabel Fernandes",
+                "email": "isabel.fernandes@email.com",
+                "phone": "+258845678901",
                 "password": "SecurePass456!",
                 "requires_document": True
             },
             {
                 "type": "client",
-                "name": "Carlos Mendes",
-                "email": "carlos.mendes@email.com", 
-                "phone": "+258841234567",
+                "name": "Pedro Nunes",
+                "email": "pedro.nunes@email.com", 
+                "phone": "+258842345678",
                 "password": "SecurePass789!",
                 "requires_document": False
             }
