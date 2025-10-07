@@ -203,11 +203,7 @@ export default function AddPropertyScreen() {
         area_sqm: formData.area_sqm ? parseFloat(formData.area_sqm) : undefined,
       };
 
-      const response = await axios.post('/properties', propertyData, {
-        params: {
-          owner_id: user.id,
-        },
-      });
+      const response = await axios.post(`/properties?owner_id=${user.id}`, propertyData);
 
       if (response.status === 200) {
         Alert.alert(
