@@ -541,6 +541,11 @@ async def search_properties(
     # Execute search
     properties = await db.properties.find(query).sort(sort_field, sort_direction).skip(skip).limit(limit).to_list(limit)
     
+    # Convert ObjectId to string for all properties
+    for property_data in properties:
+        if "_id" in property_data:
+            property_data["_id"] = str(property_data["_id"])
+    
     # Filter by location if specified
     if near_lat is not None and near_lng is not None:
         from math import radians, cos, sin, asin, sqrt
