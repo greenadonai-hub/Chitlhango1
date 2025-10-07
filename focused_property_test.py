@@ -107,8 +107,8 @@ def test_complete_property_flow():
     print(f"   Title: {property_response['title']}")
     print(f"   Price: {property_response['price']} {property_response['currency']}")
     
-    # Step 4: Search for the created property
-    print("4️⃣ Searching for the created property...")
+    # Step 5: Search for the created property
+    print("5️⃣ Searching for the created property...")
     search_params = {
         "province": "Maputo Cidade",
         "property_type": "vivenda",
@@ -133,8 +133,8 @@ def test_complete_property_flow():
     else:
         print(f"⚠️  Property not found in search results (may be due to indexing delay)")
     
-    # Step 5: Generate AI description for the property
-    print("5️⃣ Generating AI description for the property...")
+    # Step 6: Generate AI description for the property
+    print("6️⃣ Generating AI description for the property...")
     ai_params = {
         "property_type": "vivenda",
         "location": "Polana Cimento, Maputo",
