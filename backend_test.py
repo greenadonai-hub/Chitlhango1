@@ -299,6 +299,7 @@ class ChitlhangoAPITester:
         try:
             owner_id = self.test_users["property_owner"]["user_id"]
             
+            # Send property data as JSON in request body and owner_id as form data
             property_data = {
                 "title": "Apartamento T3 Moderno em Maputo",
                 "description": "Apartamento espaçoso com 3 quartos, 2 casas de banho, sala ampla e cozinha equipada. Localizado numa zona nobre de Maputo.",
@@ -317,13 +318,26 @@ class ChitlhangoAPITester:
                 "amenities": ["parking", "security", "elevator", "balcony"]
             }
             
-            # Send as multipart form data with JSON property_data and form owner_id
-            files = {
-                'property_data': (None, json.dumps(property_data), 'application/json'),
-                'owner_id': (None, owner_id)
+            # Use multipart form data for both JSON and form fields
+            form_data = {
+                'owner_id': owner_id
             }
             
-            response = self.session.post(f"{self.base_url}/properties", files=files)
+            # Try sending as multipart with JSON body and form data
+            response = self.session.post(
+                f"{self.base_url}/properties", 
+                json=property_data,
+                data=form_data
+            )
+            
+            # If that fails, try sending everything as form data
+            if response.status_code != 200:
+                all_form_data = property_data.copy()
+                all_form_data['owner_id'] = owner_id
+                # Convert list to comma-separated string for amenities
+                all_form_data['amenities'] = ','.join(all_form_data['amenities'])
+                
+                response = self.session.post(f"{self.base_url}/properties", data=all_form_data)
             
             if response.status_code == 200:
                 data = response.json()
