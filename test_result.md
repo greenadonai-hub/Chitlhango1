@@ -168,6 +168,66 @@ backend:
         agent: "testing"
         comment: "TESTED: AI integration fully working. Contract generation using Google Gemini successful for all user types. Property description generation working correctly. Emergent LLM key configured properly."
 
+  - task: "Enhanced Property Search with Location-Based Features"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: false
+        agent: "testing"
+        comment: "PHASE 2 TESTED: Location-based search with lat/lng and radius implemented. Enhanced sorting by created_at, price, views, favorites working. CRITICAL ISSUE: Property search returns empty results despite properties being created and stored in database. Database filtering or query issue needs investigation."
+
+  - task: "Payment Simulation System"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "PHASE 2 TESTED: Gold intermediary upgrade payment (1000 MZN) working correctly. Payment method validation for e-Mola and m-Pesa working. User status update after successful payment working. Payment history retrieval working. Invalid amount validation working correctly."
+
+  - task: "Admin Dashboard APIs"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: false
+        agent: "testing"
+        comment: "PHASE 2 TESTED: Admin statistics endpoint working correctly with all required fields (users, properties, contracts, revenue, popular provinces). CRITICAL ISSUE: Admin users and properties endpoints failing with 500 error due to ObjectId serialization issue. Need to fix MongoDB ObjectId to JSON conversion in admin endpoints."
+
+  - task: "Enhanced Property Management with Views and Favorites"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "PHASE 2 TESTED: Property favorite/unfavorite functionality working correctly. Individual property retrieval with view counting working (increments on each view). Enhanced property data with views and favorites counters working. Property creation with initial counters (0 views, 0 favorites) working correctly."
+
+  - task: "Geographic Data Enhancement"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "PHASE 2 TESTED: Districts endpoint with actual Mozambican data working correctly. All 11 provinces available. Expanded district data for all provinces working (Maputo Cidade: 7 districts, Maputo Província: 8 districts, Sofala: 8 districts, etc.)."
+
 frontend:
   - task: "Multi-screen Navigation System"
     implemented: true
