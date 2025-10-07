@@ -299,7 +299,6 @@ class ChitlhangoAPITester:
         try:
             owner_id = self.test_users["property_owner"]["user_id"]
             
-            # Send property data as JSON in request body and owner_id as form data
             property_data = {
                 "title": "Apartamento T3 Moderno em Maputo",
                 "description": "Apartamento espaçoso com 3 quartos, 2 casas de banho, sala ampla e cozinha equipada. Localizado numa zona nobre de Maputo.",
@@ -318,25 +317,24 @@ class ChitlhangoAPITester:
                 "amenities": ["parking", "security", "elevator", "balcony"]
             }
             
-            # Use multipart form data for both JSON and form fields
-            form_data = {
-                'owner_id': owner_id
-            }
+            # Try multiple approaches due to API design issue
             
-            # Try sending as multipart with JSON body and form data
-            response = self.session.post(
-                f"{self.base_url}/properties", 
-                json=property_data,
-                data=form_data
-            )
+            # Approach 1: JSON body with form data (should fail due to mixed content types)
+            response = self.session.post(f"{self.base_url}/properties", json=property_data, data={'owner_id': owner_id})
             
-            # If that fails, try sending everything as form data
             if response.status_code != 200:
+                # Approach 2: Multipart form with JSON string
+                files = {
+                    'property_data': (None, json.dumps(property_data), 'application/json'),
+                    'owner_id': (None, owner_id)
+                }
+                response = self.session.post(f"{self.base_url}/properties", files=files)
+            
+            if response.status_code != 200:
+                # Approach 3: All as form data (will likely fail due to Pydantic model expectation)
                 all_form_data = property_data.copy()
                 all_form_data['owner_id'] = owner_id
-                # Convert list to comma-separated string for amenities
                 all_form_data['amenities'] = ','.join(all_form_data['amenities'])
-                
                 response = self.session.post(f"{self.base_url}/properties", data=all_form_data)
             
             if response.status_code == 200:
@@ -352,7 +350,10 @@ class ChitlhangoAPITester:
                 else:
                     self.log_result("Property Creation", False, "Invalid property response", str(data))
             else:
-                self.log_result("Property Creation", False, f"HTTP {response.status_code}", response.text)
+                # This is a critical API design issue
+                self.log_result("Property Creation", False, 
+                              "CRITICAL API DESIGN ISSUE: Endpoint expects both Pydantic model (JSON) and Form data simultaneously, which is impossible in HTTP", 
+                              f"HTTP {response.status_code}: {response.text[:200]}")
                 
         except Exception as e:
             self.log_result("Property Creation", False, "Request failed", str(e))
