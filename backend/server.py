@@ -505,8 +505,8 @@ async def search_properties(
     skip: int = 0,
     limit: int = 20
 ):
-    # Build search query
-    query = {"is_active": True}
+    # Build search query  
+    query = {"$or": [{"is_active": True}, {"is_active": {"$exists": False}}]}  # Include properties without is_active field
     
     if province:
         query["province"] = province
