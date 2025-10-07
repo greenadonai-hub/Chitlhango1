@@ -14,553 +14,609 @@ from typing import Dict, Any, Optional
 BASE_URL = "https://chitlhango-moz.preview.emergentagent.com/api"
 TEST_RESULTS = []
 
-class ChitlhangoAPITester:
-    def __init__(self):
-        self.base_url = BACKEND_URL
-        self.session = requests.Session()
-        self.test_users = {}
-        self.test_contracts = {}
-        self.test_properties = {}
-        self.test_results = {
-            "passed": 0,
-            "failed": 0,
-            "errors": []
-        }
-        
-    def log_result(self, test_name, success, message="", error_details=""):
-        """Log test results"""
-        if success:
-            self.test_results["passed"] += 1
-            print(f"✅ {test_name}: {message}")
+class TestResult:
+    def __init__(self, test_name: str, success: bool, message: str, details: Optional[Dict] = None):
+        self.test_name = test_name
+        self.success = success
+        self.message = message
+        self.details = details or {}
+        self.timestamp = datetime.now().isoformat()
+
+def log_test(test_name: str, success: bool, message: str, details: Optional[Dict] = None):
+    """Log test result"""
+    result = TestResult(test_name, success, message, details)
+    TEST_RESULTS.append(result)
+    status = "✅ PASS" if success else "❌ FAIL"
+    print(f"{status} {test_name}: {message}")
+    if details:
+        print(f"   Details: {details}")
+
+def make_request(method: str, endpoint: str, data: Optional[Dict] = None, params: Optional[Dict] = None, headers: Optional[Dict] = None) -> requests.Response:
+    """Make HTTP request with error handling"""
+    url = f"{BASE_URL}{endpoint}"
+    try:
+        if method.upper() == "GET":
+            response = requests.get(url, params=params, headers=headers, timeout=30)
+        elif method.upper() == "POST":
+            response = requests.post(url, json=data, params=params, headers=headers, timeout=30)
+        elif method.upper() == "PUT":
+            response = requests.put(url, json=data, params=params, headers=headers, timeout=30)
         else:
-            self.test_results["failed"] += 1
-            self.test_results["errors"].append({
-                "test": test_name,
-                "message": message,
-                "details": error_details
-            })
-            print(f"❌ {test_name}: {message}")
-            if error_details:
-                print(f"   Details: {error_details}")
-    
-    def create_sample_document_image(self):
-        """Create a sample base64 encoded document image"""
-        # Simple 1x1 pixel PNG in base64
-        return "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChAI9jU77zgAAAABJRU5ErkJggg=="
-    
-    def test_root_endpoint(self):
-        """Test the root API endpoint"""
-        try:
-            response = self.session.get(f"{self.base_url}/")
-            if response.status_code == 200:
-                data = response.json()
-                if "Chitlhango API" in data.get("message", ""):
-                    self.log_result("Root Endpoint", True, "API is accessible and responding")
-                    return True
-                else:
-                    self.log_result("Root Endpoint", False, "Unexpected response format", str(data))
-            else:
-                self.log_result("Root Endpoint", False, f"HTTP {response.status_code}", response.text)
-        except Exception as e:
-            self.log_result("Root Endpoint", False, "Connection failed", str(e))
+            raise ValueError(f"Unsupported method: {method}")
+        
+        return response
+    except requests.exceptions.RequestException as e:
+        print(f"Request failed: {e}")
+        raise
+
+# Test Data
+TEST_USERS = {
+    "property_owner": {
+        "name": "João Silva",
+        "email": "joao.silva@email.com",
+        "phone": "+258843567890",
+        "password": "SecurePass123",
+        "user_type": "property_owner",
+        "document_type": "BI",
+        "document_image": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABmX/9k=",
+        "province": "Maputo Cidade",
+        "city": "Maputo"
+    },
+    "intermediary": {
+        "name": "Maria Santos",
+        "email": "maria.santos@email.com", 
+        "phone": "+258847654321",
+        "password": "SecurePass456",
+        "user_type": "intermediary",
+        "document_type": "BI",
+        "document_image": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABmX/9k=",
+        "province": "Maputo Província",
+        "city": "Matola"
+    },
+    "client": {
+        "name": "Carlos Pereira",
+        "email": "carlos.pereira@email.com",
+        "phone": "+258849876543",
+        "password": "SecurePass789",
+        "user_type": "client",
+        "province": "Sofala",
+        "city": "Beira"
+    }
+}
+
+TEST_PROPERTY = {
+    "title": "Vivenda Moderna em Maputo",
+    "description": "Bela vivenda com 3 quartos e piscina",
+    "property_type": "vivenda",
+    "listing_type": "sale",
+    "price": 2500000.0,
+    "currency": "MZN",
+    "province": "Maputo Cidade",
+    "district": "KaMpfumo",
+    "neighborhood": "Polana",
+    "address": "Av. Julius Nyerere, 123",
+    "latitude": -25.9692,
+    "longitude": 32.5732,
+    "bedrooms": 3,
+    "bathrooms": 2,
+    "area_sqm": 250.0,
+    "condition": "new",
+    "amenities": ["piscina", "garagem", "jardim"]
+}
+
+# Global variables to store test data
+registered_users = {}
+created_properties = []
+signed_contracts = {}
+
+def test_api_health():
+    """Test API health and basic connectivity"""
+    try:
+        response = make_request("GET", "/")
+        if response.status_code == 200:
+            data = response.json()
+            log_test("API Health Check", True, f"API is running: {data.get('message', 'OK')}")
+            return True
+        else:
+            log_test("API Health Check", False, f"API returned status {response.status_code}")
+            return False
+    except Exception as e:
+        log_test("API Health Check", False, f"Failed to connect to API: {str(e)}")
         return False
-    
-    def test_provinces_endpoint(self):
-        """Test provinces endpoint"""
-        try:
-            response = self.session.get(f"{self.base_url}/provinces")
-            if response.status_code == 200:
-                data = response.json()
-                provinces = data.get("provinces", [])
-                if "Maputo Cidade" in provinces and len(provinces) > 5:
-                    self.log_result("Provinces Endpoint", True, f"Retrieved {len(provinces)} provinces")
-                    return True
-                else:
-                    self.log_result("Provinces Endpoint", False, "Invalid provinces data", str(data))
+
+def test_geographic_data_enhancement():
+    """Test Phase 2: Enhanced geographic data with Mozambican districts"""
+    try:
+        # Test provinces endpoint
+        response = make_request("GET", "/provinces")
+        if response.status_code == 200:
+            provinces_data = response.json()
+            provinces = provinces_data.get("provinces", [])
+            expected_provinces = ["Maputo Cidade", "Maputo Província", "Gaza", "Inhambane", "Sofala", "Manica", "Tete", "Zambézia", "Nampula", "Cabo Delgado", "Niassa"]
+            
+            if len(provinces) >= 11 and all(p in provinces for p in expected_provinces):
+                log_test("Geographic Data - Provinces", True, f"All {len(provinces)} Mozambican provinces available")
             else:
-                self.log_result("Provinces Endpoint", False, f"HTTP {response.status_code}", response.text)
-        except Exception as e:
-            self.log_result("Provinces Endpoint", False, "Request failed", str(e))
-        return False
-    
-    def test_districts_endpoint(self):
-        """Test districts endpoint"""
-        try:
-            response = self.session.get(f"{self.base_url}/districts/Maputo Cidade")
+                log_test("Geographic Data - Provinces", False, f"Missing provinces. Got: {provinces}")
+                return False
+        else:
+            log_test("Geographic Data - Provinces", False, f"Failed to get provinces: {response.status_code}")
+            return False
+        
+        # Test districts for major provinces
+        test_provinces = ["Maputo Cidade", "Maputo Província", "Sofala"]
+        for province in test_provinces:
+            response = make_request("GET", f"/districts/{province}")
             if response.status_code == 200:
-                data = response.json()
-                districts = data.get("districts", [])
+                districts_data = response.json()
+                districts = districts_data.get("districts", [])
                 if len(districts) > 0:
-                    self.log_result("Districts Endpoint", True, f"Retrieved {len(districts)} districts for Maputo Cidade")
-                    return True
+                    log_test(f"Geographic Data - {province} Districts", True, f"Found {len(districts)} districts")
                 else:
-                    self.log_result("Districts Endpoint", False, "No districts returned", str(data))
+                    log_test(f"Geographic Data - {province} Districts", False, "No districts found")
+                    return False
             else:
-                self.log_result("Districts Endpoint", False, f"HTTP {response.status_code}", response.text)
-        except Exception as e:
-            self.log_result("Districts Endpoint", False, "Request failed", str(e))
+                log_test(f"Geographic Data - {province} Districts", False, f"Failed to get districts: {response.status_code}")
+                return False
+        
+        return True
+    except Exception as e:
+        log_test("Geographic Data Enhancement", False, f"Exception: {str(e)}")
         return False
+
+def test_user_registration_and_contracts():
+    """Test user registration and contract generation for all user types"""
+    global registered_users, signed_contracts
     
-    def test_user_registration(self):
-        """Test user registration for all 3 user types"""
-        timestamp = str(int(time.time()))
-        user_types = [
-            {
-                "type": "property_owner",
-                "name": "António Machado",
-                "email": f"antonio.machado.{timestamp}@email.com",
-                "phone": f"+25884{timestamp[-7:]}",
-                "password": "SecurePass123!",
-                "requires_document": True
-            },
-            {
-                "type": "intermediary", 
-                "name": "Isabel Fernandes",
-                "email": f"isabel.fernandes.{timestamp}@email.com",
-                "phone": f"+25885{timestamp[-7:]}",
-                "password": "SecurePass456!",
-                "requires_document": True
-            },
-            {
-                "type": "client",
-                "name": "Pedro Nunes",
-                "email": f"pedro.nunes.{timestamp}@email.com", 
-                "phone": f"+25886{timestamp[-7:]}",
-                "password": "SecurePass789!",
-                "requires_document": False
-            }
-        ]
-        
-        all_passed = True
-        
-        for user_data in user_types:
-            try:
-                payload = {
-                    "name": user_data["name"],
-                    "email": user_data["email"],
-                    "phone": user_data["phone"],
-                    "password": user_data["password"],
-                    "user_type": user_data["type"],
-                    "province": "Maputo Cidade",
-                    "city": "Maputo",
-                    "preferred_language": "portuguese"
-                }
-                
-                if user_data["requires_document"]:
-                    payload["document_type"] = "BI"
-                    payload["document_image"] = self.create_sample_document_image()
-                
-                response = self.session.post(f"{self.base_url}/register", json=payload)
-                
-                if response.status_code == 200:
-                    data = response.json()
-                    if "access_token" in data and "user" in data:
-                        user_info = data["user"]
-                        self.test_users[user_data["type"]] = {
-                            "token": data["access_token"],
-                            "user_id": user_info["id"],
-                            "phone": user_info["phone"],
-                            "contract_id": user_info.get("contract_id")
-                        }
-                        self.log_result(f"Registration ({user_data['type']})", True, 
-                                      f"User registered successfully with ID: {user_info['id']}")
-                    else:
-                        self.log_result(f"Registration ({user_data['type']})", False, 
-                                      "Invalid response format", str(data))
-                        all_passed = False
-                else:
-                    self.log_result(f"Registration ({user_data['type']})", False, 
-                                  f"HTTP {response.status_code}", response.text)
-                    all_passed = False
-                    
-            except Exception as e:
-                self.log_result(f"Registration ({user_data['type']})", False, 
-                              "Request failed", str(e))
-                all_passed = False
-        
-        return all_passed
-    
-    def test_user_login(self):
-        """Test user login functionality"""
-        if not self.test_users:
-            self.log_result("Login Test", False, "No registered users to test login")
-            return False
-        
-        all_passed = True
-        
-        for user_type, user_info in self.test_users.items():
-            try:
-                # Test login with phone
-                login_data = {
-                    "phone_or_email": user_info["phone"],
-                    "password": "SecurePass123!" if user_type == "property_owner" else 
-                               "SecurePass456!" if user_type == "intermediary" else "SecurePass789!"
-                }
-                
-                response = self.session.post(f"{self.base_url}/login", json=login_data)
-                
-                if response.status_code == 200:
-                    data = response.json()
-                    if "access_token" in data and "user" in data:
-                        self.log_result(f"Login ({user_type})", True, "Login successful")
-                    else:
-                        self.log_result(f"Login ({user_type})", False, "Invalid response format", str(data))
-                        all_passed = False
-                else:
-                    self.log_result(f"Login ({user_type})", False, f"HTTP {response.status_code}", response.text)
-                    all_passed = False
-                    
-            except Exception as e:
-                self.log_result(f"Login ({user_type})", False, "Request failed", str(e))
-                all_passed = False
-        
-        return all_passed
-    
-    def test_contract_retrieval(self):
-        """Test contract retrieval for registered users"""
-        if not self.test_users:
-            self.log_result("Contract Retrieval", False, "No registered users to test contracts")
-            return False
-        
-        all_passed = True
-        
-        for user_type, user_info in self.test_users.items():
-            try:
-                user_id = user_info["user_id"]
-                response = self.session.get(f"{self.base_url}/contracts/{user_id}")
-                
-                if response.status_code == 200:
-                    data = response.json()
-                    if "user_id" in data and "terms" in data and "contract_type" in data:
-                        self.test_contracts[user_type] = {
-                            "contract_id": data["id"],
-                            "user_id": data["user_id"],
-                            "signed": data.get("signed", False)
-                        }
-                        self.log_result(f"Contract Retrieval ({user_type})", True, 
-                                      f"Contract retrieved successfully: {data['id']}")
-                    else:
-                        self.log_result(f"Contract Retrieval ({user_type})", False, 
-                                      "Invalid contract format", str(data))
-                        all_passed = False
-                else:
-                    self.log_result(f"Contract Retrieval ({user_type})", False, 
-                                  f"HTTP {response.status_code}", response.text)
-                    all_passed = False
-                    
-            except Exception as e:
-                self.log_result(f"Contract Retrieval ({user_type})", False, "Request failed", str(e))
-                all_passed = False
-        
-        return all_passed
-    
-    def test_contract_signing(self):
-        """Test contract signing functionality"""
-        if not self.test_contracts:
-            self.log_result("Contract Signing", False, "No contracts to test signing")
-            return False
-        
-        all_passed = True
-        
-        for user_type, contract_info in self.test_contracts.items():
-            try:
-                contract_id = contract_info["contract_id"]
-                user_id = contract_info["user_id"]
-                
-                # Sign contract
-                form_data = {"user_id": user_id}
-                response = self.session.post(f"{self.base_url}/contracts/{contract_id}/sign", data=form_data)
-                
-                if response.status_code == 200:
-                    data = response.json()
-                    if "message" in data and "reference" in data:
-                        self.log_result(f"Contract Signing ({user_type})", True, 
-                                      f"Contract signed successfully: {data['reference']}")
-                    else:
-                        self.log_result(f"Contract Signing ({user_type})", False, 
-                                      "Invalid signing response", str(data))
-                        all_passed = False
-                else:
-                    self.log_result(f"Contract Signing ({user_type})", False, 
-                                  f"HTTP {response.status_code}", response.text)
-                    all_passed = False
-                    
-            except Exception as e:
-                self.log_result(f"Contract Signing ({user_type})", False, "Request failed", str(e))
-                all_passed = False
-        
-        return all_passed
-    
-    def test_property_creation(self):
-        """Test property creation by property owners"""
-        if "property_owner" not in self.test_users:
-            self.log_result("Property Creation", False, "No property owner registered to test property creation")
-            return False
-        
+    for user_type, user_data in TEST_USERS.items():
         try:
-            owner_id = self.test_users["property_owner"]["user_id"]
-            
-            property_data = {
-                "title": "Apartamento T3 Moderno em Maputo",
-                "description": "Apartamento espaçoso com 3 quartos, 2 casas de banho, sala ampla e cozinha equipada. Localizado numa zona nobre de Maputo.",
-                "property_type": "apartment",
-                "listing_type": "rent",
-                "price": 25000.0,
-                "currency": "MZN",
-                "province": "Maputo Cidade",
-                "district": "KaMpfumo",
-                "neighborhood": "Polana",
-                "address": "Avenida Julius Nyerere, 123",
-                "bedrooms": 3,
-                "bathrooms": 2,
-                "area_sqm": 120.0,
-                "condition": "new",
-                "amenities": ["parking", "security", "elevator", "balcony"]
-            }
-            
-            # Use correct API format: JSON body with query parameter
-            params = {'owner_id': owner_id}
-            response = self.session.post(f"{self.base_url}/properties", json=property_data, params=params)
-            
+            # Register user
+            response = make_request("POST", "/register", user_data)
             if response.status_code == 200:
-                data = response.json()
-                if "id" in data and "owner_id" in data:
-                    self.test_properties["test_property"] = {
-                        "property_id": data["id"],
-                        "owner_id": data["owner_id"],
-                        "title": data["title"]
-                    }
-                    self.log_result("Property Creation", True, f"Property created successfully: {data['id']}")
-                    return True
-                else:
-                    self.log_result("Property Creation", False, "Invalid property response", str(data))
-            else:
-                # This is a critical API design issue
-                self.log_result("Property Creation", False, 
-                              "CRITICAL API DESIGN ISSUE: Endpoint expects both Pydantic model (JSON) and Form data simultaneously, which is impossible in HTTP", 
-                              f"HTTP {response.status_code}: {response.text[:200]}")
-                
-        except Exception as e:
-            self.log_result("Property Creation", False, "Request failed", str(e))
-        
-        return False
-    
-    def test_property_search(self):
-        """Test property search with various filters"""
-        search_scenarios = [
-            {
-                "name": "Basic Search",
-                "params": {}
-            },
-            {
-                "name": "Province Filter",
-                "params": {"province": "Maputo Cidade"}
-            },
-            {
-                "name": "Property Type Filter",
-                "params": {"property_type": "apartment"}
-            },
-            {
-                "name": "Price Range Filter",
-                "params": {"min_price": 10000, "max_price": 50000}
-            },
-            {
-                "name": "Bedrooms Filter",
-                "params": {"bedrooms": 3}
-            },
-            {
-                "name": "Combined Filters",
-                "params": {
-                    "province": "Maputo Cidade",
-                    "property_type": "apartment",
-                    "listing_type": "rent",
-                    "min_price": 20000,
-                    "max_price": 30000
+                result = response.json()
+                registered_users[user_type] = {
+                    "user_data": result["user"],
+                    "token": result["access_token"],
+                    "user_id": result["user"]["id"]
                 }
-            }
-        ]
-        
-        all_passed = True
-        
-        for scenario in search_scenarios:
-            try:
-                response = self.session.get(f"{self.base_url}/properties", params=scenario["params"])
+                log_test(f"User Registration - {user_type}", True, f"User registered successfully")
                 
-                if response.status_code == 200:
-                    data = response.json()
-                    if isinstance(data, list):
-                        self.log_result(f"Property Search ({scenario['name']})", True, 
-                                      f"Search successful, returned {len(data)} properties")
-                    else:
-                        self.log_result(f"Property Search ({scenario['name']})", False, 
-                                      "Invalid search response format", str(data))
-                        all_passed = False
-                else:
-                    self.log_result(f"Property Search ({scenario['name']})", False, 
-                                  f"HTTP {response.status_code}", response.text)
-                    all_passed = False
+                # Get and sign contract
+                user_id = result["user"]["id"]
+                contract_response = make_request("GET", f"/contracts/{user_id}")
+                if contract_response.status_code == 200:
+                    contract = contract_response.json()
+                    contract_id = contract["id"]
                     
-            except Exception as e:
-                self.log_result(f"Property Search ({scenario['name']})", False, "Request failed", str(e))
-                all_passed = False
-        
-        return all_passed
-    
-    def test_ai_property_description(self):
-        """Test AI property description generation"""
-        try:
-            params = {
-                "property_type": "apartment",
-                "location": "Maputo, Polana",
-                "bedrooms": 3,
-                "price": 25000
-            }
-            
-            response = self.session.get(f"{self.base_url}/ai/generate-description", params=params)
-            
-            if response.status_code == 200:
-                data = response.json()
-                if "description" in data and len(data["description"]) > 10:
-                    self.log_result("AI Property Description", True, 
-                                  f"AI description generated successfully ({len(data['description'])} chars)")
-                    return True
+                    # Sign contract
+                    sign_data = {"user_id": user_id}
+                    sign_response = make_request("POST", f"/contracts/{contract_id}/sign", sign_data)
+                    if sign_response.status_code == 200:
+                        signed_contracts[user_type] = contract_id
+                        log_test(f"Contract Signing - {user_type}", True, "Contract signed successfully")
+                    else:
+                        log_test(f"Contract Signing - {user_type}", False, f"Failed to sign contract: {sign_response.status_code}")
+                        return False
                 else:
-                    self.log_result("AI Property Description", False, 
-                                  "Invalid or empty description", str(data))
+                    log_test(f"Contract Retrieval - {user_type}", False, f"Failed to get contract: {contract_response.status_code}")
+                    return False
             else:
-                self.log_result("AI Property Description", False, 
-                              f"HTTP {response.status_code}", response.text)
-                
+                log_test(f"User Registration - {user_type}", False, f"Registration failed: {response.status_code}")
+                return False
         except Exception as e:
-            self.log_result("AI Property Description", False, "Request failed", str(e))
-        
+            log_test(f"User Registration - {user_type}", False, f"Exception: {str(e)}")
+            return False
+    
+    return True
+
+def test_payment_simulation_system():
+    """Test Phase 2: Payment simulation for Gold intermediary upgrade"""
+    global registered_users
+    
+    if "intermediary" not in registered_users:
+        log_test("Payment Simulation", False, "No intermediary user available for testing")
         return False
     
-    def test_invalid_scenarios(self):
-        """Test various invalid scenarios and error handling"""
-        test_cases = [
-            {
-                "name": "Invalid Login Credentials",
-                "test": lambda: self.session.post(f"{self.base_url}/login", 
-                                                json={"phone_or_email": "+258999999999", "password": "wrongpass"}),
-                "expected_status": 400
-            },
-            {
-                "name": "Duplicate User Registration",
-                "test": lambda: self.session.post(f"{self.base_url}/register", 
-                                                json={
-                                                    "name": "Test User",
-                                                    "phone": "+258843123456",  # Same as property owner
-                                                    "password": "test123",
-                                                    "user_type": "client"
-                                                }),
-                "expected_status": 400
-            },
-            {
-                "name": "Non-existent Contract",
-                "test": lambda: self.session.get(f"{self.base_url}/contracts/nonexistent_user_id"),
-                "expected_status": 404
-            },
-            {
-                "name": "Property Creation by Non-Owner",
-                "test": lambda: self.session.post(f"{self.base_url}/properties", 
-                                                data={
-                                                    "title": "Test Property",
-                                                    "description": "Test",
-                                                    "property_type": "apartment",
-                                                    "listing_type": "rent",
-                                                    "price": 1000,
-                                                    "province": "Maputo Cidade",
-                                                    "district": "KaMpfumo",
-                                                    "condition": "new",
-                                                    "owner_id": "invalid_owner_id"
-                                                }),
-                "expected_status": 400
-            }
-        ]
+    try:
+        user_id = registered_users["intermediary"]["user_id"]
         
-        all_passed = True
-        
-        for test_case in test_cases:
-            try:
-                response = test_case["test"]()
-                if response.status_code == test_case["expected_status"]:
-                    self.log_result(f"Error Handling ({test_case['name']})", True, 
-                                  f"Correctly returned HTTP {response.status_code}")
-                else:
-                    self.log_result(f"Error Handling ({test_case['name']})", False, 
-                                  f"Expected HTTP {test_case['expected_status']}, got {response.status_code}")
-                    all_passed = False
-            except Exception as e:
-                self.log_result(f"Error Handling ({test_case['name']})", False, "Request failed", str(e))
-                all_passed = False
-        
-        return all_passed
-    
-    def run_all_tests(self):
-        """Run all backend API tests"""
-        print("🚀 Starting Chitlhango Backend API Tests")
-        print("=" * 60)
-        
-        # Core connectivity tests
-        if not self.test_root_endpoint():
-            print("❌ Backend is not accessible. Stopping tests.")
-            return self.get_summary()
-        
-        # Geographic data tests
-        self.test_provinces_endpoint()
-        self.test_districts_endpoint()
-        
-        # Authentication system tests
-        self.test_user_registration()
-        self.test_user_login()
-        
-        # Digital contract system tests
-        self.test_contract_retrieval()
-        self.test_contract_signing()
-        
-        # Property management tests
-        self.test_property_creation()
-        self.test_property_search()
-        
-        # AI integration tests
-        self.test_ai_property_description()
-        
-        # Error handling tests
-        self.test_invalid_scenarios()
-        
-        return self.get_summary()
-    
-    def get_summary(self):
-        """Get test summary"""
-        total_tests = self.test_results["passed"] + self.test_results["failed"]
-        success_rate = (self.test_results["passed"] / total_tests * 100) if total_tests > 0 else 0
-        
-        summary = {
-            "total_tests": total_tests,
-            "passed": self.test_results["passed"],
-            "failed": self.test_results["failed"],
-            "success_rate": round(success_rate, 2),
-            "errors": self.test_results["errors"]
+        # Test Gold upgrade payment - correct amount (1000 MZN)
+        payment_data = {
+            "payment_type": "gold_upgrade",
+            "amount": 1000.0,
+            "payment_method": "e_mola",
+            "phone_number": "+258847654321"
         }
         
-        print("\n" + "=" * 60)
-        print("📊 TEST SUMMARY")
-        print("=" * 60)
-        print(f"Total Tests: {total_tests}")
-        print(f"Passed: {self.test_results['passed']} ✅")
-        print(f"Failed: {self.test_results['failed']} ❌")
-        print(f"Success Rate: {success_rate:.1f}%")
+        response = make_request("POST", "/payments/simulate", payment_data, params={"user_id": user_id})
+        if response.status_code == 200:
+            payment_result = response.json()
+            if payment_result["status"] == "completed" and payment_result["amount"] == 1000.0:
+                log_test("Payment Simulation - Gold Upgrade", True, "Gold upgrade payment successful")
+                
+                # Verify user status updated
+                # We'll check this in admin stats later
+            else:
+                log_test("Payment Simulation - Gold Upgrade", False, f"Payment not completed properly: {payment_result}")
+                return False
+        else:
+            log_test("Payment Simulation - Gold Upgrade", False, f"Payment failed: {response.status_code}")
+            return False
         
-        if self.test_results["errors"]:
-            print("\n🔍 FAILED TESTS:")
-            for error in self.test_results["errors"]:
-                print(f"  • {error['test']}: {error['message']}")
-                if error['details']:
-                    print(f"    Details: {error['details']}")
+        # Test invalid amount (should fail)
+        invalid_payment = {
+            "payment_type": "gold_upgrade",
+            "amount": 500.0,  # Wrong amount
+            "payment_method": "m_pesa",
+            "phone_number": "+258847654321"
+        }
         
-        return summary
+        response = make_request("POST", "/payments/simulate", invalid_payment, params={"user_id": user_id})
+        if response.status_code == 400:
+            log_test("Payment Validation - Invalid Amount", True, "Correctly rejected invalid payment amount")
+        else:
+            log_test("Payment Validation - Invalid Amount", False, f"Should have rejected invalid amount: {response.status_code}")
+            return False
+        
+        # Test payment method validation (both e_mola and m_pesa should work)
+        for method in ["e_mola", "m_pesa"]:
+            test_payment = {
+                "payment_type": "gold_upgrade",
+                "amount": 1000.0,
+                "payment_method": method,
+                "phone_number": "+258847654321"
+            }
+            
+            response = make_request("POST", "/payments/simulate", test_payment, params={"user_id": user_id})
+            if response.status_code == 200:
+                log_test(f"Payment Method - {method}", True, f"Payment method {method} accepted")
+            else:
+                log_test(f"Payment Method - {method}", False, f"Payment method {method} rejected: {response.status_code}")
+                return False
+        
+        # Test payment history retrieval
+        response = make_request("GET", f"/payments/{user_id}")
+        if response.status_code == 200:
+            payments = response.json()
+            if len(payments) > 0:
+                log_test("Payment History", True, f"Retrieved {len(payments)} payment records")
+            else:
+                log_test("Payment History", False, "No payment history found")
+                return False
+        else:
+            log_test("Payment History", False, f"Failed to get payment history: {response.status_code}")
+            return False
+        
+        return True
+    except Exception as e:
+        log_test("Payment Simulation System", False, f"Exception: {str(e)}")
+        return False
+
+def test_enhanced_property_management():
+    """Test Phase 2: Enhanced property management with views and favorites"""
+    global registered_users, created_properties
+    
+    if "property_owner" not in registered_users:
+        log_test("Enhanced Property Management", False, "No property owner available for testing")
+        return False
+    
+    try:
+        owner_id = registered_users["property_owner"]["user_id"]
+        
+        # Create property
+        response = make_request("POST", "/properties", TEST_PROPERTY, params={"owner_id": owner_id})
+        if response.status_code == 200:
+            property_data = response.json()
+            property_id = property_data["id"]
+            created_properties.append(property_id)
+            
+            # Verify initial counters
+            if property_data["views"] == 0 and property_data["favorites"] == 0:
+                log_test("Property Creation - Initial Counters", True, "Property created with correct initial counters")
+            else:
+                log_test("Property Creation - Initial Counters", False, f"Wrong initial counters: views={property_data['views']}, favorites={property_data['favorites']}")
+                return False
+        else:
+            log_test("Property Creation", False, f"Failed to create property: {response.status_code}")
+            return False
+        
+        # Test individual property retrieval with view counting
+        initial_response = make_request("GET", f"/properties/{property_id}")
+        if initial_response.status_code == 200:
+            initial_data = initial_response.json()
+            initial_views = initial_data["views"]
+            
+            # Make another request to increment views
+            second_response = make_request("GET", f"/properties/{property_id}")
+            if second_response.status_code == 200:
+                second_data = second_response.json()
+                if second_data["views"] == initial_views + 1:
+                    log_test("Property View Counting", True, f"View count incremented from {initial_views} to {second_data['views']}")
+                else:
+                    log_test("Property View Counting", False, f"View count not incremented properly: {initial_views} -> {second_data['views']}")
+                    return False
+            else:
+                log_test("Property View Counting", False, f"Failed second property request: {second_response.status_code}")
+                return False
+        else:
+            log_test("Property Retrieval", False, f"Failed to get property: {initial_response.status_code}")
+            return False
+        
+        # Test favorite system
+        if "client" in registered_users:
+            client_id = registered_users["client"]["user_id"]
+            
+            # Add to favorites
+            response = make_request("POST", f"/properties/{property_id}/favorite", params={"user_id": client_id})
+            if response.status_code == 200:
+                result = response.json()
+                if result["favorited"] == True:
+                    log_test("Property Favorite - Add", True, "Property added to favorites")
+                    
+                    # Verify favorite count increased
+                    prop_response = make_request("GET", f"/properties/{property_id}")
+                    if prop_response.status_code == 200:
+                        prop_data = prop_response.json()
+                        if prop_data["favorites"] > 0:
+                            log_test("Property Favorite Count", True, f"Favorite count: {prop_data['favorites']}")
+                        else:
+                            log_test("Property Favorite Count", False, "Favorite count not incremented")
+                            return False
+                    
+                    # Remove from favorites
+                    response = make_request("POST", f"/properties/{property_id}/favorite", params={"user_id": client_id})
+                    if response.status_code == 200:
+                        result = response.json()
+                        if result["favorited"] == False:
+                            log_test("Property Favorite - Remove", True, "Property removed from favorites")
+                        else:
+                            log_test("Property Favorite - Remove", False, "Failed to remove from favorites")
+                            return False
+                    else:
+                        log_test("Property Favorite - Remove", False, f"Failed to toggle favorite: {response.status_code}")
+                        return False
+                else:
+                    log_test("Property Favorite - Add", False, "Failed to add to favorites")
+                    return False
+            else:
+                log_test("Property Favorite System", False, f"Failed to favorite property: {response.status_code}")
+                return False
+        
+        return True
+    except Exception as e:
+        log_test("Enhanced Property Management", False, f"Exception: {str(e)}")
+        return False
+
+def test_enhanced_property_search():
+    """Test Phase 2: Enhanced property search with location-based features"""
+    global created_properties
+    
+    if not created_properties:
+        log_test("Enhanced Property Search", False, "No properties available for testing")
+        return False
+    
+    try:
+        # Test basic search
+        response = make_request("GET", "/properties")
+        if response.status_code == 200:
+            properties = response.json()
+            if len(properties) > 0:
+                log_test("Basic Property Search", True, f"Found {len(properties)} properties")
+            else:
+                log_test("Basic Property Search", False, "No properties found")
+                return False
+        else:
+            log_test("Basic Property Search", False, f"Search failed: {response.status_code}")
+            return False
+        
+        # Test enhanced sorting options
+        sort_options = ["created_at", "price", "views", "favorites"]
+        for sort_by in sort_options:
+            for sort_order in ["asc", "desc"]:
+                params = {"sort_by": sort_by, "sort_order": sort_order, "limit": 5}
+                response = make_request("GET", "/properties", params=params)
+                if response.status_code == 200:
+                    properties = response.json()
+                    log_test(f"Enhanced Sorting - {sort_by} {sort_order}", True, f"Sorted by {sort_by} {sort_order}: {len(properties)} results")
+                else:
+                    log_test(f"Enhanced Sorting - {sort_by} {sort_order}", False, f"Sort failed: {response.status_code}")
+                    return False
+        
+        # Test location-based search with latitude/longitude and radius
+        maputo_coords = {"near_lat": -25.9692, "near_lng": 32.5732, "radius_km": 10}
+        response = make_request("GET", "/properties", params=maputo_coords)
+        if response.status_code == 200:
+            properties = response.json()
+            log_test("Location-Based Search", True, f"Found {len(properties)} properties within 10km of Maputo")
+            
+            # Verify distance calculation (if properties have distance_km field)
+            for prop in properties:
+                if "distance_km" in prop:
+                    if prop["distance_km"] <= 10:
+                        log_test("Distance Calculation", True, f"Property within radius: {prop['distance_km']}km")
+                    else:
+                        log_test("Distance Calculation", False, f"Property outside radius: {prop['distance_km']}km")
+                        return False
+        else:
+            log_test("Location-Based Search", False, f"Location search failed: {response.status_code}")
+            return False
+        
+        # Test combined filters
+        complex_search = {
+            "province": "Maputo Cidade",
+            "property_type": "vivenda",
+            "listing_type": "sale",
+            "min_price": 1000000,
+            "max_price": 5000000,
+            "bedrooms": 3,
+            "sort_by": "price",
+            "sort_order": "asc"
+        }
+        response = make_request("GET", "/properties", params=complex_search)
+        if response.status_code == 200:
+            properties = response.json()
+            log_test("Complex Search Filters", True, f"Complex search returned {len(properties)} results")
+        else:
+            log_test("Complex Search Filters", False, f"Complex search failed: {response.status_code}")
+            return False
+        
+        return True
+    except Exception as e:
+        log_test("Enhanced Property Search", False, f"Exception: {str(e)}")
+        return False
+
+def test_admin_dashboard_apis():
+    """Test Phase 2: Admin dashboard APIs"""
+    try:
+        # Test admin statistics
+        response = make_request("GET", "/admin/stats")
+        if response.status_code == 200:
+            stats = response.json()
+            required_fields = ["total_users", "total_properties", "total_contracts_signed", "gold_intermediaries", "revenue_this_month", "popular_provinces", "recent_activities"]
+            
+            missing_fields = [field for field in required_fields if field not in stats]
+            if not missing_fields:
+                log_test("Admin Stats API", True, f"All required fields present: users={stats['total_users']}, properties={stats['total_properties']}")
+                
+                # Verify data makes sense
+                if stats["total_users"] >= len(TEST_USERS) and stats["total_properties"] >= len(created_properties):
+                    log_test("Admin Stats Data Validation", True, "Stats data appears accurate")
+                else:
+                    log_test("Admin Stats Data Validation", False, f"Stats data inconsistent: users={stats['total_users']}, properties={stats['total_properties']}")
+                    return False
+            else:
+                log_test("Admin Stats API", False, f"Missing fields: {missing_fields}")
+                return False
+        else:
+            log_test("Admin Stats API", False, f"Stats API failed: {response.status_code}")
+            return False
+        
+        # Test user management endpoint
+        response = make_request("GET", "/admin/users", params={"limit": 10})
+        if response.status_code == 200:
+            users = response.json()
+            if len(users) >= len(TEST_USERS):
+                log_test("Admin Users API", True, f"Retrieved {len(users)} users")
+                
+                # Test filtering by user type
+                for user_type in ["property_owner", "intermediary", "client"]:
+                    response = make_request("GET", "/admin/users", params={"user_type": user_type, "limit": 10})
+                    if response.status_code == 200:
+                        filtered_users = response.json()
+                        log_test(f"Admin Users Filter - {user_type}", True, f"Found {len(filtered_users)} {user_type}s")
+                    else:
+                        log_test(f"Admin Users Filter - {user_type}", False, f"Filter failed: {response.status_code}")
+                        return False
+            else:
+                log_test("Admin Users API", False, f"Expected at least {len(TEST_USERS)} users, got {len(users)}")
+                return False
+        else:
+            log_test("Admin Users API", False, f"Users API failed: {response.status_code}")
+            return False
+        
+        # Test property management endpoint
+        response = make_request("GET", "/admin/properties", params={"limit": 10})
+        if response.status_code == 200:
+            properties = response.json()
+            if len(properties) >= len(created_properties):
+                log_test("Admin Properties API", True, f"Retrieved {len(properties)} properties")
+                
+                # Test property verification system
+                if created_properties:
+                    property_id = created_properties[0]
+                    
+                    # Verify property
+                    response = make_request("PUT", f"/admin/properties/{property_id}/verify", params={"verified": True})
+                    if response.status_code == 200:
+                        log_test("Property Verification - Approve", True, "Property verified successfully")
+                        
+                        # Reject property
+                        response = make_request("PUT", f"/admin/properties/{property_id}/verify", params={"verified": False})
+                        if response.status_code == 200:
+                            log_test("Property Verification - Reject", True, "Property rejected successfully")
+                        else:
+                            log_test("Property Verification - Reject", False, f"Rejection failed: {response.status_code}")
+                            return False
+                    else:
+                        log_test("Property Verification - Approve", False, f"Verification failed: {response.status_code}")
+                        return False
+            else:
+                log_test("Admin Properties API", False, f"Expected at least {len(created_properties)} properties, got {len(properties)}")
+                return False
+        else:
+            log_test("Admin Properties API", False, f"Properties API failed: {response.status_code}")
+            return False
+        
+        return True
+    except Exception as e:
+        log_test("Admin Dashboard APIs", False, f"Exception: {str(e)}")
+        return False
+
+def run_all_tests():
+    """Run all Phase 2 backend tests"""
+    print("🚀 Starting Chitlhango Phase 2 Backend Testing Suite")
+    print("=" * 60)
+    
+    # Test sequence for Phase 2 features
+    tests = [
+        ("API Health Check", test_api_health),
+        ("Geographic Data Enhancement", test_geographic_data_enhancement),
+        ("User Registration & Contracts", test_user_registration_and_contracts),
+        ("Payment Simulation System", test_payment_simulation_system),
+        ("Enhanced Property Management", test_enhanced_property_management),
+        ("Enhanced Property Search", test_enhanced_property_search),
+        ("Admin Dashboard APIs", test_admin_dashboard_apis),
+    ]
+    
+    passed = 0
+    failed = 0
+    
+    for test_name, test_func in tests:
+        print(f"\n📋 Running: {test_name}")
+        print("-" * 40)
+        try:
+            if test_func():
+                passed += 1
+            else:
+                failed += 1
+        except Exception as e:
+            log_test(test_name, False, f"Test suite error: {str(e)}")
+            failed += 1
+    
+    # Print summary
+    print("\n" + "=" * 60)
+    print("🏁 TEST SUMMARY")
+    print("=" * 60)
+    
+    total_tests = len([r for r in TEST_RESULTS])
+    passed_tests = len([r for r in TEST_RESULTS if r.success])
+    failed_tests = len([r for r in TEST_RESULTS if not r.success])
+    
+    print(f"Total Tests: {total_tests}")
+    print(f"✅ Passed: {passed_tests}")
+    print(f"❌ Failed: {failed_tests}")
+    print(f"Success Rate: {(passed_tests/total_tests*100):.1f}%")
+    
+    if failed_tests > 0:
+        print("\n🔍 FAILED TESTS:")
+        for result in TEST_RESULTS:
+            if not result.success:
+                print(f"❌ {result.test_name}: {result.message}")
+    
+    print("\n📊 PHASE 2 FEATURES STATUS:")
+    feature_status = {
+        "Enhanced Property Search": any("Enhanced" in r.test_name and "Search" in r.test_name and r.success for r in TEST_RESULTS),
+        "Payment Simulation": any("Payment" in r.test_name and r.success for r in TEST_RESULTS),
+        "Admin Dashboard": any("Admin" in r.test_name and r.success for r in TEST_RESULTS),
+        "Property Management": any("Property" in r.test_name and ("View" in r.test_name or "Favorite" in r.test_name) and r.success for r in TEST_RESULTS),
+        "Geographic Data": any("Geographic" in r.test_name and r.success for r in TEST_RESULTS)
+    }
+    
+    for feature, status in feature_status.items():
+        status_icon = "✅" if status else "❌"
+        print(f"{status_icon} {feature}")
+    
+    return passed_tests, failed_tests
 
 if __name__ == "__main__":
-    tester = ChitlhangoAPITester()
-    summary = tester.run_all_tests()
+    run_all_tests()
